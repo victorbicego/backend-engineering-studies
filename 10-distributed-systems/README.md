@@ -2,6 +2,8 @@
 
 Phase 2 — Distributed systems. Code for this topic lives in this folder as a Maven module.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You can reason about consistency, partitions and time in a design discussion.
 

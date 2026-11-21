@@ -21,6 +21,8 @@ Requires Java 25. Maven is not needed: the wrapper downloads it.
 3. Put code in `src/main/java/dev/backendstudies/<topic>/` and tests in `src/test/java/...`.
 4. Update the status in the topic README and in the index below.
 
+The full study plan (in Portuguese) is in [docs/plan](docs/plan/README.md), and every topic has a `lessons/` folder with one file per lesson.
+
 Commit messages follow [docs/commit-conventions.md](docs/commit-conventions.md).
 
 ## Index

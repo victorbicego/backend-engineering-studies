@@ -2,6 +2,8 @@
 
 Phase 6 — Deep dives and the job market. Code for this topic lives in this folder as a Maven module.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You recognise the pattern of a new problem within a few minutes.
 

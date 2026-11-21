@@ -2,6 +2,8 @@
 
 Phase 5 — Staff skills and the promotion (in parallel). This topic is about practice and writing, not code. Keep notes, documents and reflections here.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You explain technical work in terms of business impact.
 

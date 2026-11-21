@@ -2,6 +2,8 @@
 
 Phase 6 — Deep dives and the job market. Most of the code for this topic goes into the integrator project, [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform). Keep notes and small isolated experiments here.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You design money flows that never lose or duplicate a cent.
 

@@ -2,6 +2,8 @@
 
 Phase 4 — Architecture. Most of the code for this topic goes into the integrator project, [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform). Keep notes and small isolated experiments here.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 Other developers use your documents to understand the system without asking you.
 

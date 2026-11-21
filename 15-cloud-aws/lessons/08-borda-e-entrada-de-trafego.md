@@ -1,0 +1,27 @@
+# 15.8 Borda e entrada de tráfego
+
+| Serviço | Camada | Para quê |
+| --- | --- | --- |
+| Route 53 | DNS | Domínios, health checks e roteamento por latência, peso, geolocalização ou failover entre regiões |
+| CloudFront | CDN | Conteúdo estático e cache de APIs perto do usuário; proteção na borda com WAF e Shield |
+| ALB (Application Load Balancer) | 7 (HTTP) | Rotas por caminho e por host, terminação TLS, autenticação com OIDC, integração com ECS, EKS e Lambda |
+| NLB (Network Load Balancer) | 4 (TCP/UDP) | Latência muito baixa, milhões de conexões, IPs fixos, protocolos não HTTP |
+| API Gateway | 7 (APIs) | Gerenciamento de APIs: autenticação, chaves de API, cotas e rate limiting, integração direta com Lambda |
+
+Para um serviço Spring em containers, o arranjo mais comum é Route 53 → (CloudFront, se houver conteúdo público) → ALB → ECS ou EKS. No EKS, o AWS Load Balancer Controller cria ALBs a partir de Ingress ou Gateway do Kubernetes. Certificados TLS gratuitos e renovados automaticamente vêm do **ACM** (Certificate Manager).
+
+**Por que terminar o TLS no ALB?** O certificado fica num lugar só, renovado automaticamente pelo ACM, e a aplicação não precisa lidar com isso. Do ALB até a aplicação, o tráfego fica dentro da VPC; para exigências mais rígidas (dados financeiros, regulação), é possível recriptografar até o container.
+
+**API Gateway ou ALB?** O ALB é mais simples e barato para tráfego alto entre clientes conhecidos e os seus serviços. O API Gateway agrega funcionalidades de gestão de APIs (chaves por cliente, cotas, transformações), cobra por requisição e tem limites próprios (tempo máximo de resposta, tamanho de payload). Para APIs públicas com muitos clientes externos, ele (ou um gateway próprio, aula 8.9) faz sentido; para tráfego de um front-end próprio, o ALB costuma bastar.
+
+Um cenário típico de prova: "é preciso um IP fixo para o cliente liberar no firewall dele" → NLB (ou Global Accelerator); "é preciso rotear `/api/acordos` para um serviço e `/api/pagamentos` para outro" → ALB.
+
+**Exercício:** coloque dois serviços do projeto integrador atrás de um único ALB com rotas por caminho, TLS com um certificado do ACM e um domínio no Route 53. Configure os health checks do ALB apontando para a readiness.
+
+- [ ] Sei escolher entre ALB, NLB e API Gateway
+- [ ] Sei o papel do Route 53, do CloudFront e do ACM
+- [ ] Sei por que terminar TLS no ALB e quando recriptografar
+
+---
+
+[← 15.7 Integração entre serviços](07-integracao-entre-servicos.md) · [← Índice](README.md) · [15.9 Operação e segurança →](09-operacao-e-seguranca.md)

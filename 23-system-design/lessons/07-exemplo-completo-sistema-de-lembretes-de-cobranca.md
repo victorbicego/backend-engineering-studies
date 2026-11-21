@@ -1,0 +1,83 @@
+# 23.7 Exemplo completo: sistema de lembretes de cobrança
+
+**1. Requisitos.** Funcionais: enviar lembretes de dívidas por e-mail, SMS e carta, segundo uma **régua** configurável por credor (por exemplo: dia 1 após o vencimento, e-mail; dia 7, SMS; dia 21, carta); respeitar **horários permitidos** de contato e o **opt-out** de canais; **nunca enviar duas vezes** o mesmo lembrete; **interromper a régua** quando a dívida for paga ou entrar em acordo. Não funcionais: 5 milhões de dívidas ativas; cerca de 2 milhões de lembretes por dia; picos no início do mês; 99% dos lembretes enviados em até 15 minutos do horário previsto; histórico de todos os contatos por exigência de auditoria. Fora do escopo: o conteúdo das mensagens e o design dos templates.
+
+**2. Estimativas.** 2 milhões por dia ≈ 25 por segundo em média; com picos de 10 vezes, cerca de 250 por segundo. Histórico: 2 milhões × 1 KB × 365 ≈ 730 GB por ano. Conclusão: a vazão cabe num banco relacional e em poucos workers; o histórico precisa de particionamento por mês e política de retenção.
+
+**3. Modelo de dados e API (resumo).**
+
+```sql
+-- Agendamentos ativos: tabela pequena (só o que ainda vai ser enviado), sem particionamento,
+-- para que a restrição única valha para todas as linhas
+CREATE TABLE lembrete_agendado (
+  id              uuid PRIMARY KEY,
+  divida_id       uuid NOT NULL,
+  canal           text NOT NULL,          -- EMAIL | SMS | CARTA
+  etapa_regua     smallint NOT NULL,
+  previsto_para   timestamptz NOT NULL,
+  status          text NOT NULL,          -- PENDENTE | ENVIANDO | ENVIADO | CANCELADO | FALHOU
+  chave_idempot   text NOT NULL UNIQUE    -- divida + etapa + canal: impede duplicidade por construção
+);
+CREATE INDEX ON lembrete_agendado (previsto_para) WHERE status = 'PENDENTE';
+
+-- Histórico de contatos: grande e só acrescentado, particionado por mês
+-- (em tabelas particionadas, chaves únicas precisam incluir a coluna de partição)
+CREATE TABLE contato_devedor (
+  id          uuid NOT NULL,
+  divida_id   uuid NOT NULL,
+  canal       text NOT NULL,
+  enviado_em  timestamptz NOT NULL,
+  resultado   text NOT NULL,
+  PRIMARY KEY (id, enviado_em)
+) PARTITION BY RANGE (enviado_em);
+```
+
+**4. Desenho de alto nível.**
+
+```text
+Eventos de dívida (Kafka) ──► Planejador da régua ──► lembrete_agendado (PostgreSQL)
+                                                            │
+                              Despachante (workers, a cada minuto, FOR UPDATE SKIP LOCKED)
+                              - verifica elegibilidade: não paga, sem acordo, sem opt-out, horário permitido
+                                                            │
+                                           comandos por canal (Kafka: lembretes-email, -sms, -carta)
+                                                            │
+                   ┌─────────────────────────┬──────────────┴─────────────┐
+            Envio de e-mail            Envio de SMS                Envio de cartas
+            (provedor A)               (provedor B, rate limit)    (gráfica, arquivo em lote)
+                   └──────────── eventos LembreteEnviado / LembreteFalhou ─┘
+                                                            │
+                                         Histórico de contatos (particionado, auditoria)
+
+Eventos "pagamento registrado" e "acordo criado" ──► cancelam os lembretes PENDENTES da dívida
+```
+
+**5. Aprofundamentos prováveis, e as respostas:**
+
+- **Como garantir que nunca sai duplicado?** A chave de idempotência única por dívida, etapa e canal impede agendar duas vezes. O despachante muda o status de `PENDENTE` para `ENVIANDO` na mesma transação em que o seleciona (`SKIP LOCKED` impede dois workers de pegarem o mesmo). Os consumidores de canal são idempotentes pelo ID do lembrete, e o ID é enviado ao provedor como chave de idempotência quando ele aceita.
+- **E se o provedor de SMS cair?** Circuit breaker e retries com backoff no consumidor (tópico 12); as mensagens se acumulam no tópico sem perda; alerta para o plantão; e, conforme a regra do negócio, fallback para e-mail após um tempo.
+- **E o pico do início do mês?** Os despachantes e os consumidores escalam pelo lag do Kafka (KEDA, tópico 14); o rate limit por provedor protege os parceiros; e o planejador pode espalhar os horários dentro da janela permitida.
+- **E se o devedor pagar um minuto antes do envio?** A elegibilidade é verificada pelo despachante imediatamente antes de publicar, e de novo pelo consumidor do canal; a janela de corrida restante é de segundos e é aceita (e documentada) pelo negócio.
+- **Auditoria e GDPR?** Cada envio gera um registro imutável no histórico, com canal, conteúdo (ou referência ao template e às variáveis), horário e resultado. Retenção conforme a exigência legal, com particionamento por mês para expirar barato. Sem dados pessoais nos logs e nas métricas.
+
+**Por que um banco relacional e não Kafka para o agendamento?** Porque o requisito central é "enviar no horário certo, uma única vez, e cancelar se a dívida for paga". Um banco com índice por horário, restrição única e `SKIP LOCKED` (aula 7.5) resolve isso com transações e consultas simples, e permite cancelar um lembrete com um `UPDATE`. O Kafka entra depois, para distribuir os envios por canal com escala independente e retenção. Mensagens atrasadas não são nativas no Kafka (aula 9.2), e cancelar uma mensagem já publicada é impossível.
+
+**Por que separar o agendamento ativo do histórico?** Porque têm padrões de acesso opostos: o agendamento é pequeno, muito consultado e alterado, e precisa da restrição única; o histórico é enorme, só cresce, e é consultado por devedor e por período. Juntos, a tabela de agendamento cresceria sem parar e as consultas do despachante ficariam lentas.
+
+**6. Gargalos e evolução.** O ponto único de falha é o banco do agendamento: PostgreSQL com Multi-AZ. Com 10 vezes mais volume, particionar o agendamento também por hash da dívida e aumentar as partições do Kafka. Monitoramento: SLO de atraso entre o horário previsto e o envio, taxa de falha por provedor, lag de cada consumidor, lembretes cancelados por pagamento.
+
+**Exercício:** apresente este exemplo em voz alta em 45 minutos, sem consultar o texto, e depois adapte o mesmo método a dois outros sistemas da lista do plano (por exemplo, o rate limiter distribuído e o sistema de pagamentos com conciliação), produzindo um documento curto e um diagrama para cada um.
+
+- [ ] Consigo apresentar este exemplo em 45 minutos
+- [ ] Consigo adaptar o método a outros sistemas
+- [ ] Sei justificar a escolha do banco para o agendamento e do Kafka para os envios
+
+## Tickets do projeto depois desta aula
+
+Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
+
+- [P4-19 — System design of the platform at 10× scale](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P4-19-system-design-of-the-platform-at-10-scale.md)
+
+---
+
+[← 23.6 Comunicação na entrevista](06-comunicacao-na-entrevista.md) · [← Índice](README.md)

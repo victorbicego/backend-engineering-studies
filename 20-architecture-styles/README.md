@@ -2,6 +2,8 @@
 
 Phase 4 — Architecture. Code for this topic lives in this folder as a Maven module.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You argue against a popular architecture when it does not fit the problem.
 

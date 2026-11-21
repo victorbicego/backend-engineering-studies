@@ -2,6 +2,8 @@
 
 Phase 4 — Architecture. This topic is about practice and writing, not code. Keep notes, documents and reflections here.
 
+Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
+
 ## Goal
 You lead a 45-minute design interview with clear trade-offs.
 
