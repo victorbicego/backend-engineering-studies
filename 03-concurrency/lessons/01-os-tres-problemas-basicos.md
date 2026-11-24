@@ -4,7 +4,7 @@ Quase todo bug de concorrência é de um destes três tipos: **atomicidade**, **
 
 ## Atomicidade
 
-Uma operação que parece única é feita de vários passos, e outra thread pode se intrometer entre eles. `contador++` é, na verdade, três passos: ler o valor, somar um, escrever. Se duas threads leem 10 ao mesmo tempo, as duas escrevem 11, e um incremento se perde. Isso se chama *race condition* (condição de corrida): o resultado depende da ordem em que as threads foram executadas.
+Uma operação que parece única é feita de vários passos, e outra thread pode se intrometer entre eles. `contador++` é, na verdade, três passos: ler o valor, somar um, escrever. Se duas threads leem 10 ao mesmo tempo, as duas escrevem 11, e um incremento se perde. Isso se chama *race condition* (condição de corrida): o resultado depende da ordem em que as threads foram executadas. Não confunda com *data race* (aula 3.2), que é um acesso sem sincronização ao mesmo campo, com pelo menos uma escrita. São coisas diferentes e uma pode existir sem a outra: um contador protegido por `synchronized` em cada acesso não tem data race, mas continua com race condition se o código lê o valor num bloco e escreve noutro; e dois acessos sem sincronização podem ser um data race sem que a ordem altere o resultado final.
 
 ## Visibilidade
 
@@ -18,7 +18,7 @@ class Worker {
 }
 ```
 
-O JIT tem o direito de transformar o laço em `if (!parar) while (true) { ... }`, já que, do ponto de vista daquela thread, ninguém altera `parar`. A correção é declarar o campo `volatile` (aula 3.2) ou usar um `AtomicBoolean`.
+O JIT tem o direito de transformar o laço em `if (!parar) while (true) { ... }`, já que, do ponto de vista daquela thread, ninguém altera `parar`. Atenção: esse exemplo mostra o que o modelo **permite**, mas na prática a chamada a `processarLote()` costuma atrapalhar a otimização (a JVM não pode assumir que o método não altera o campo), então o laço infinito pode não acontecer. Para reproduzir, use um laço sem chamadas de método (veja o exercício). A correção é declarar o campo `volatile` (aula 3.2) ou usar um `AtomicBoolean`.
 
 ## Ordenação
 
@@ -59,7 +59,7 @@ Beans do Spring são singletons por padrão: **uma única instância** atende to
 
 **Exercício:** escreva um teste que roda 100 threads incrementando 10.000 vezes um contador `int` comum e mostre que o total fica abaixo de 1.000.000. Depois reproduza o laço infinito por falta de `volatile`: use um laço sem chamadas de método dentro dele, para que o JIT possa otimizar a leitura da variável (o problema pode levar alguns segundos para aparecer, e nem sempre aparece).
 
-- [ ] Sei identificar problemas de atomicidade, visibilidade e ordenação
+- [ ] Sei identificar problemas de atomicidade, visibilidade e ordenação, e a diferença entre race condition e data race
 - [ ] Sei reconhecer check-then-act e read-modify-write
 - [ ] Sei que o mesmo problema existe entre requisições, no banco de dados, e que `synchronized` não resolve
 - [ ] Sei por que campos mutáveis em beans singleton são perigosos

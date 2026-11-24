@@ -13,16 +13,23 @@
 **Menor privilégio também vale para as pessoas.** Um operador que só atende devedores de uma carteira de credores não precisa ver todos os devedores. Acessos amplos "para facilitar" são exatamente o que transforma uma conta comprometida (ou um funcionário mal-intencionado) num vazamento grande.
 
 ```java
-// Falhar fechado: qualquer erro na verificação nega o acesso
-boolean podeVerFatura(Usuario u, Long faturaId) {
+// Falhar fechado: se não for possível verificar, o acesso NÃO é liberado.
+// Mas "negado" e "não consegui verificar" são situações diferentes, e o sistema precisa distinguir.
+void exigirAcessoAFatura(Usuario u, Long faturaId) {
+    final boolean permitido;
     try {
-        return permissoes.verificar(u, faturaId);
-    } catch (Exception e) {
-        log.error("Falha ao verificar permissão; acesso negado", e);
-        return false;                                   // nunca "return true" por precaução
+        permitido = permissoes.verificar(u, faturaId);
+    } catch (ServicoAutorizacaoIndisponivelException e) {
+        metricas.falhaAutorizacao().increment();               // alerta: é um incidente, não uma negação
+        throw new ServicoIndisponivelException("Verificação de permissão indisponível", e);  // vira 503
+    }
+    if (!permitido) {
+        throw new AcessoNegadoException(u.id(), faturaId);    // vira 403 (e entra na auditoria)
     }
 }
 ```
+
+Por que não um `catch (Exception e) { return false; }`? Ele também falha fechado, mas transforma uma queda do serviço de autorização num **403 silencioso para todos**: ninguém recebe um alerta, os usuários acham que perderam o acesso, e o suporte procura o problema no lugar errado. Capturar `Exception` genérica ainda engole bugs (um `NullPointerException` vira "acesso negado") e uma `InterruptedException` sem restaurar a interrupção da thread (`Thread.currentThread().interrupt()`). O padrão é negar **e** sinalizar: 503 com métrica e alerta para falha de infraestrutura, 403 só para uma negação de verdade.
 
 **Falhar fechado tem um custo**, e é por isso que precisa ser uma decisão: se o serviço de autorização cair, ninguém consegue acessar nada. A resposta não é falhar aberto, mas tornar a verificação mais confiável (cache das permissões por pouco tempo, réplicas do serviço) e, onde o negócio permitir, degradar só as funcionalidades não sensíveis (aula 12.7).
 
@@ -31,6 +38,7 @@ boolean podeVerFatura(Usuario u, Long faturaId) {
 - [ ] Sei aplicar cada princípio num exemplo concreto
 - [ ] Valido dados vindos de serviços internos e de importações
 - [ ] Sei o custo de falhar fechado e como reduzi-lo
+- [ ] Distingo "acesso negado" (403) de "não foi possível verificar" (503 com alerta)
 
 ---
 

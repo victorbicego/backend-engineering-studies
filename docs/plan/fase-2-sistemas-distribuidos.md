@@ -1,6 +1,6 @@
 # Fase 2 — Sistemas distribuídos
 
-Os tópicos desta fase são os que mais pesam em entrevistas de sênior e os que mais causam incidentes em produção.
+Os tópicos desta fase são os que mais pesam em entrevistas de sênior e os que mais causam incidentes em produção. Os entregáveis ficam na pasta do tópico (`NN-nome-do-tópico/`); o código de aplicação dos tópicos 8, 9, 11, 12 e 13 vai para o projeto integrador, e o código do tópico 10 ganha um módulo Maven próprio neste repositório quando o tópico for estudado.
 
 ## 8. Design de APIs e integração
 
@@ -42,7 +42,7 @@ O objetivo é desenhar APIs que outros times usam sem dúvidas, que toleram retr
 
 **Recursos:** *API Design Patterns* (JJ Geewax), guias de API do Google (AIP) e da Zalando (RESTful API Guidelines, de uma empresa de Berlim), documentação da Stripe sobre idempotência — referência no assunto.
 
-**Entregável:** módulo `apis/` com o contrato OpenAPI, a implementação com idempotência e cursor e o emissor e receptor de webhooks.
+**Entregável:** pasta `08-api-design-integration/` (o código de aplicação vai para o projeto integrador) com o contrato OpenAPI, a implementação com idempotência e cursor e o emissor e receptor de webhooks.
 
 ## 9. Mensageria e arquitetura orientada a eventos
 
@@ -85,7 +85,7 @@ O objetivo é construir fluxos assíncronos em que nenhum evento se perde, nenhu
 
 **Recursos:** *Kafka: The Definitive Guide* (2ª edição), cursos gratuitos do Confluent Developer, microservices.io de Chris Richardson (padrões Outbox e Saga), *Designing Event-Driven Systems* (Ben Stopford, gratuito pela Confluent).
 
-**Entregável:** módulo `eventos/` com Outbox, consumidor idempotente, dead letter topic e a Saga de pagamento, com um diagrama do fluxo no README.
+**Entregável:** pasta `09-messaging-event-driven/` (o código de aplicação vai para o projeto integrador) com Outbox, consumidor idempotente, dead letter topic e a Saga de pagamento, com um diagrama do fluxo no README.
 
 ## 10. Fundamentos de sistemas distribuídos
 
@@ -113,7 +113,7 @@ O objetivo é raciocinar corretamente sobre o que acontece quando a rede falha, 
 
 **Exercícios**
 
-- *Básico:* leia os capítulos 5 a 9 de *Designing Data-Intensive Applications* e escreva um resumo de uma página por capítulo, com um exemplo do seu trabalho para cada conceito.
+- *Básico:* leia os capítulos de replicação, sharding, transações, problemas de sistemas distribuídos e consistência e consenso de *Designing Data-Intensive Applications* (capítulos 5 a 9 da 1ª edição; 6 a 10 da 2ª edição, de 2026) e escreva um resumo de uma página por capítulo, com um exemplo do seu trabalho para cada conceito.
 - *Intermediário:* implemente um lock distribuído com Redis (`SET NX PX`); simule uma pausa longa no dono do lock e mostre dois processos na seção crítica. Corrija com fencing tokens verificados no banco.
 - *Intermediário:* use Toxiproxy entre dois serviços para injetar latência, perda de pacotes e corte de conexão; documente como cada serviço reage.
 - *Avançado:* configure PostgreSQL com uma réplica assíncrona, reproduza o problema de read-your-writes e implemente uma solução (ler do líder por alguns segundos após uma escrita).
@@ -128,7 +128,7 @@ O objetivo é raciocinar corretamente sobre o que acontece quando a rede falha, 
 
 **Recursos:** *Designing Data-Intensive Applications* (Martin Kleppmann) — o livro mais importante deste plano; série de aulas de Kleppmann "Distributed Systems" (gratuita no YouTube, Universidade de Cambridge); artigo "How to do distributed locking" de Kleppmann; site raft.github.io.
 
-**Entregável:** módulo `distribuidos/` com o lock com fencing token, os experimentos com Toxiproxy e os resumos do livro.
+**Entregável:** pasta `10-distributed-systems/` com o lock com fencing token, os experimentos com Toxiproxy e os resumos do livro.
 
 ## 11. Cache
 
@@ -170,7 +170,7 @@ O objetivo é usar cache para ganhar performance sem criar bugs de dados desatua
 
 **Recursos:** documentação do Redis (seções de data types e de persistência), wiki do Caffeine no GitHub, artigo do Facebook "Scaling Memcache at Facebook" (clássico sobre consistência de cache).
 
-**Entregável:** módulo `cache/` com o cache em duas camadas, a proteção contra stampede e o rate limiter em Lua.
+**Entregável:** pasta `11-caching/` (o código de aplicação vai para o projeto integrador) com o cache em duas camadas, a proteção contra stampede e o rate limiter em Lua.
 
 ## 12. Resiliência
 
@@ -212,7 +212,7 @@ O objetivo é que a falha de uma dependência afete só o necessário, sem derru
 
 **Recursos:** *Release It!* (Michael Nygard, 2ª edição) — o livro clássico do tema; artigos da AWS Builders' Library sobre timeouts, retries e backoff com jitter; documentação do Resilience4j.
 
-**Entregável:** módulo `resiliencia/` com os experimentos e gráficos de antes e depois, e um runbook do game day.
+**Entregável:** pasta `12-resilience/` (o código de aplicação vai para o projeto integrador) com os experimentos e gráficos de antes e depois, e um runbook do game day.
 
 ## 13. Dados em escala
 
@@ -253,6 +253,6 @@ O objetivo é escolher e modelar o armazenamento certo para cada padrão de aces
 - Como manter um índice de busca sincronizado com o banco principal?
 - O time de BI quer rodar relatórios no banco de produção. O que você propõe?
 
-**Recursos:** *Designing Data-Intensive Applications* (capítulos 2, 3, 6, 10 e 11), *The DynamoDB Book* (Alex DeBrie), documentação do Debezium, *Database Internals* (Alex Petrov) para quem quiser ir fundo.
+**Recursos:** *Designing Data-Intensive Applications* (modelos de dados, armazenamento e recuperação, sharding, processamento em lote e em stream: capítulos 2, 3, 6, 10 e 11 da 1ª edição; 3, 4, 7, 11 e 12 da 2ª edição), *The DynamoDB Book* (Alex DeBrie), documentação do Debezium, *Database Internals* (Alex Petrov) para quem quiser ir fundo.
 
-**Entregável:** módulo `dados-escala/` com o modelo DynamoDB, o pipeline de CDC para busca e o documento de estratégia de sharding.
+**Entregável:** pasta `13-data-at-scale/` (o código de aplicação vai para o projeto integrador) com o modelo DynamoDB, o pipeline de CDC para busca e o documento de estratégia de sharding.

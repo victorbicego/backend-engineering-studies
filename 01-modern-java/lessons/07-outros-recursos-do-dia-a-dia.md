@@ -1,6 +1,6 @@
 # 1.7 Outros recursos do dia a dia
 
-Esta aula reúne recursos menores, introduzidos entre o Java 9 e o 21, que aparecem em quase todo código moderno. Cada um resolve um incômodo específico; conhecer os detalhes evita armadilhas pequenas, mas frequentes.
+Esta aula reúne recursos menores, introduzidos entre o Java 9 e o 25 (a versão de cada um está no título ou no texto), que aparecem em quase todo código moderno. Cada um resolve um incômodo específico; conhecer os detalhes evita armadilhas pequenas, mas frequentes.
 
 ## Text blocks (Java 15)
 
@@ -41,14 +41,14 @@ Limites e armadilhas:
 - `var lista = new ArrayList<>();` infere `ArrayList<Object>`: com `var`, escreva o tipo genérico do lado direito.
 - `var` infere o tipo **concreto**: `var lista = new ArrayList<String>()` é `ArrayList<String>`, não `List<String>`. Normalmente não importa numa variável local.
 
-## Coleções imutáveis com fábricas (Java 9)
+## Coleções imutáveis com fábricas (Java 9; `copyOf` no Java 10)
 
 `List.of(...)`, `Set.of(...)`, `Map.of(k1, v1, ...)` e `Map.ofEntries(...)` criam coleções **imutáveis** em uma linha. Detalhes que surpreendem:
 
-- Rejeitam `null` (lançam `NullPointerException`), tanto em elementos quanto em chaves e valores.
+- Rejeitam `null` (lançam `NullPointerException`), tanto em elementos quanto em chaves e valores. Até perguntar `List.of(1, 2).contains(null)` lança `NullPointerException`, em vez de devolver `false`.
 - `Set.of` e `Map.of` lançam exceção com elementos ou chaves **duplicados**.
 - A **ordem de iteração** de `Set.of` e `Map.of` não é garantida e pode mudar entre execuções. Não escreva testes que dependem dela.
-- `List.copyOf`, `Set.copyOf` e `Map.copyOf` criam cópias imutáveis (usados em records, aula 1.1).
+- `List.copyOf`, `Set.copyOf` e `Map.copyOf` criam cópias imutáveis (usados em records, aula 1.1). Já `Collections.unmodifiableList(lista)` devolve só uma **visão** que não deixa alterar: se alguém mudar a lista original, a visão muda junto. Para proteger um valor guardado num objeto, a cópia (`List.copyOf`) é a escolha segura.
 - Tentar alterar lança `UnsupportedOperationException` em tempo de execução, não erro de compilação: a interface `List` continua tendo `add`.
 
 ## Sequenced collections (Java 21)
@@ -77,20 +77,52 @@ Suporta HTTP/1.1 e HTTP/2, chamadas síncronas e assíncronas, e funciona muito 
 
 ## Novidades em `String` e em `Objects`
 
-- `isBlank()`, `strip()` (remove espaços Unicode, ao contrário de `trim()`, que só remove caracteres até o código 32), `lines()`, `repeat(n)`, `formatted(...)`, `indent(n)`.
-- `Objects.requireNonNull(x, "mensagem")` para validação no início de construtores; `Objects.requireNonNullElse(x, padrao)` para um valor padrão.
+- `isBlank()`, `strip()` (remove espaços Unicode, ao contrário de `trim()`, que só remove caracteres até o código 32), `lines()` e `repeat(n)` (Java 11); `indent(n)` (Java 12); `formatted(...)` (Java 15).
+- `Objects.requireNonNull(x, "mensagem")` para validação no início de construtores; `Objects.requireNonNullElse(x, padrao)` (Java 9) para um valor padrão.
+- Desde o Java 18, o charset padrão da JVM é **UTF-8** em qualquer sistema operacional (JEP 400). Ao migrar de versões mais antigas, arquivos lidos sem charset explícito podem passar a ser interpretados de outro jeito; na dúvida, informe o charset (`StandardCharsets.UTF_8`).
+
+## Relógio injetável (`Clock`)
+
+Regras de vencimento e prescrição dependem de "hoje". Se o código chama `LocalDate.now()` por dentro, o teste passa num dia e falha no outro. A solução é receber um `Clock` e passá-lo a `now`:
+
+```java
+class AvaliadorDeVencimento {
+    private final Clock relogio;                       // em produção: Clock.systemUTC() ou a zona do negócio
+    AvaliadorDeVencimento(Clock relogio) { this.relogio = relogio; }
+
+    boolean vencida(LocalDate vencimento) {
+        return vencimento.isBefore(LocalDate.now(relogio));
+    }
+}
+// no teste: Clock.fixed(Instant.parse("2026-11-23T10:00:00Z"), ZoneOffset.UTC)
+```
+
+É o `relogio` usado nos exemplos da aula 1.3. Use os tipos de `java.time` (`LocalDate`, `Instant`, `Duration`), nunca `Date` ou `Calendar`.
 
 ## Mensagens de `NullPointerException` detalhadas
 
 Ativadas por padrão desde o Java 15, dizem exatamente qual parte da expressão era nula (`Cannot invoke "Contato.email()" because the return value of "Cliente.contatoFinanceiro()" is null`). Isso acelera muito a investigação de erros em produção, especialmente em cadeias de chamadas numa única linha. Elas não mostram valores das variáveis, então não vazam dados nos logs.
 
-**Exercício:** reescreva 3 queries nativas do seu projeto com text blocks, 1 switch antigo com fall-through como switch expression, e revise os usos de `var` de um arquivo com a regra acima.
+## Java 22 a 25 no dia a dia
+
+Recursos finais que você já pode usar no Java 25:
+
+- **Variáveis sem nome `_`** (final no Java 22): `catch (NumberFormatException _)`, `case Paga(var data, var _) -> ...`, ou um lambda que ignora o argumento (`_ -> 0`).
+- **Código antes de `super()`/`this()` em construtores** (*flexible constructor bodies*, final no 25), para validar argumentos antes de chamar o construtor da classe pai.
+- **`import module`** (final no 25): `import module java.base;` importa de uma vez todos os pacotes exportados do módulo, o que ajuda em scripts e exemplos.
+- **Classes de arquivo único com `void main()` de instância** (JEP 512, final no 25): o "Hello World" deixa de precisar de `public static void main(String[] args)`. Útil para scripts e testes rápidos, não para aplicações.
+
+**Exercício:** reescreva 3 queries nativas do seu projeto com text blocks, 1 switch antigo com fall-through como switch expression, e revise os usos de `var` de um arquivo com a regra acima. Depois escreva um teste de uma regra de vencimento usando `Clock.fixed`.
 
 - [ ] Uso text blocks para SQL e JSON, sem montar SQL com valores
 - [ ] Tenho um critério claro para usar ou não `var`, e conheço os seus limites
-- [ ] Conheço as fábricas de coleções imutáveis e os seus cuidados (nulos, duplicados, ordem)
+- [ ] Conheço as fábricas de coleções imutáveis e os seus cuidados (nulos, duplicados, ordem), e a diferença entre `List.copyOf` e `Collections.unmodifiableList`
 - [ ] Conheço as sequenced collections e os novos métodos de `String`
 - [ ] Sei configurar timeouts e reutilizar o `HttpClient`
+- [ ] Sei injetar um `Clock` para testar regras que dependem da data de hoje
+- [ ] Conheço o que ficou final entre o Java 22 e o 25 (`_`, construtores flexíveis, `import module`, `main` de instância) e que UTF-8 é o charset padrão desde o Java 18
+
+**Versões verificadas em nov/2026:** Java 25 (text blocks 15, `var` 10, sequenced collections 21, switch expressions 14, `HttpClient` 11, NPE detalhado 15, UTF-8 padrão 18, `_` 22, flexible constructor bodies 25, `import module` 25, instance `main` 25)
 
 ---
 

@@ -14,6 +14,23 @@ Uma técnica muito eficaz é **delegar o trabalho que te fez crescer**: aquele p
 
 **Como delegar sem largar a pessoa sozinha?** Combine o resultado esperado e os limites ("a decisão de banco passa por mim; o resto é seu"), marque pontos de verificação curtos no início, e esteja disponível sem tomar o controle. Resista à tentação de reescrever o trabalho do seu jeito: se funciona e atende aos critérios, a forma diferente faz parte do aprendizado. Corrija o que é importante, e deixe passar o que é só preferência.
 
+**Mentor, coach ou sponsor?** Os três papéis se confundem, e vale separá-los:
+
+| | Mentor | Coach | Sponsor |
+|---|---|---|---|
+| O que faz | compartilha experiência e conselhos | faz perguntas para a pessoa encontrar as próprias respostas | usa a própria influência para abrir portas |
+| Fala | **com** você | **com** você | **sobre** você, em salas onde você não está |
+| Precisa de | experiência no assunto | técnica de conversa | poder e credibilidade na organização |
+
+## Como conquistar um sponsor
+
+Para chegar a staff, não basta dar sponsorship: você também precisa **ter** um sponsor, alguém com voz nas discussões de promoção e na escolha de quem conduz os projetos importantes (aulas 28.2 e 28.5). Ninguém vira sponsor de quem não conhece, e ninguém arrisca a própria credibilidade por quem não entrega. O caminho:
+
+- **Entregue para quem tem voz:** faça um trabalho bem feito e visível para um diretor ou um staff respeitado (resolver um problema que incomoda essa pessoa é a forma mais rápida).
+- **Torne o seu trabalho fácil de citar:** um documento curto com o resultado e os números, que a pessoa possa repetir numa reunião sem precisar de você.
+- **Peça com especificidade:** "eu gostaria de conduzir a migração do broker; o que você precisaria ver de mim para me indicar?" funciona muito melhor que "me ajuda a crescer?".
+- **Combine com o seu gestor:** ele costuma ser o primeiro sponsor, e sabe quem mais tem peso nas decisões.
+
 ```text
 Roteiro para um primeiro encontro de mentoria:
 1. O que você gostaria de estar fazendo daqui a 1 ano? E daqui a 3?
@@ -26,7 +43,8 @@ Roteiro para um primeiro encontro de mentoria:
 **Exercício:** proponha uma mentoria a alguém menos experiente do seu time (ou de outro), com encontros a cada duas semanas por três meses, usando o roteiro acima no primeiro encontro. Identifique uma tarefa desafiadora que você normalmente faria e delegue-a com suporte.
 
 - [ ] Tenho pelo menos uma pessoa que mentoro com regularidade
-- [ ] Sei a diferença entre mentoria e sponsorship
+- [ ] Sei a diferença entre mentor, coach e sponsor
+- [ ] Sei como conquistar um sponsor para a minha própria carreira
 - [ ] Delego oportunidades desafiadoras e dou crédito publicamente
 - [ ] Sei delegar com resultado e limites claros, sem tomar o controle
 

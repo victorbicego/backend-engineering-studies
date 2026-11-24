@@ -14,17 +14,35 @@ Por que não um lock no banco? Porque entre o `GET` (abrir a tela) e o `PUT` (sa
 ```java
 @PutMapping("/acordos/{id}")
 ResponseEntity<AcordoDto> atualizar(@PathVariable UUID id,
-                                    @RequestHeader("If-Match") String ifMatch,
+                                    @RequestHeader(value = "If-Match", required = false) String ifMatch,
                                     @RequestBody AtualizacaoAcordo req) {
-    long versaoEsperada = Long.parseLong(ifMatch.replace("\"", ""));
-    var acordo = servico.atualizar(id, versaoEsperada, req);   // compara com o @Version da entidade
+    if (ifMatch == null) throw new PrecondicaoObrigatoriaException();   // -> 428 Precondition Required
+    long versaoEsperada = versaoDaEtag(ifMatch);                         // -> 400 se o valor não for uma ETag válida
+    var acordo = servico.atualizar(id, versaoEsperada, req);             // compara com o @Version da entidade
     return ResponseEntity.ok().eTag("\"" + acordo.versao() + "\"").body(dto(acordo));
 }
 // Versão diferente -> exceção de concorrência -> 412 no @RestControllerAdvice
-// Sem If-Match, você pode exigir o header e responder 428 Precondition Required.
+
+static long versaoDaEtag(String ifMatch) {
+    var v = ifMatch.strip();
+    if (v.length() < 3 || !v.startsWith("\"") || !v.endsWith("\"")) throw new IfMatchInvalidoException();
+    try {
+        return Long.parseLong(v.substring(1, v.length() - 1));
+    } catch (NumberFormatException e) {
+        throw new IfMatchInvalidoException();
+    }
+}
 ```
 
-**Um cuidado na implementação:** comparar a versão recebida com o `@Version` da entidade carregada **não basta** por si só, porque o `@Version` do Hibernate protege só contra alterações entre a leitura e a gravação **dentro** da transação. É preciso comparar explicitamente a versão que veio do cliente com a carregada (e lançar a exceção se forem diferentes), ou colocar a versão do cliente na entidade antes de salvar, para que o `UPDATE ... WHERE versao = ?` use a versão do cliente. As duas formas funcionam; a explícita é mais fácil de entender.
+O `If-Match` do HTTP também aceita `*` ("qualquer versão existente") e listas (`"7", "8"`), e ETags fracas (`W/"7"`) não servem para ele. Para manter a API simples, esta aceita só uma ETag forte e responde 400 para o resto, e 428 quando o header falta (exigir a precondição é o que impede o cliente "esquecido" de sobrescrever dados às cegas). O Spring também tem `WebRequest.checkNotModified(etag)`, que avalia `If-None-Match`/`If-Match` e já prepara a resposta 304 ou 412.
+
+**Um cuidado na implementação:** confiar só no `@Version` da entidade carregada **não basta**, porque ele protege apenas contra alterações entre a leitura e a gravação **dentro** da transação, e não contra o que mudou desde o `GET` do cliente. A versão que veio do cliente precisa participar da comparação. As formas corretas são:
+
+- **Comparação explícita (a recomendada):** carregue a entidade, compare a versão dela com a do cliente e lance a exceção se forem diferentes; o `@Version` cobre o resto da transação.
+- **`UPDATE` condicional:** `@Modifying @Query("... WHERE id = :id AND versao = :versao")` e confira a contagem de linhas afetadas (zero significa 412).
+- **`merge` de uma entidade *detached*** montada com a versão do cliente.
+
+O que **não** se deve fazer é gravar a versão do cliente numa entidade *gerenciada* (já carregada na transação): a especificação Jakarta Persistence diz que a aplicação não deve alterar o atributo de versão, e o Hibernate usa a versão que ele mesmo carregou no `WHERE`, então a sua versão seria ignorada.
 
 **O que mostrar ao usuário no conflito?** Depende do caso. Para formulários simples, recarregar e pedir para refazer a alteração. Para casos mais ricos, mostrar o que mudou (a versão atual e a do usuário) e deixar a pessoa decidir. Nunca resolva automaticamente sobrescrevendo, que é exatamente o problema que o ETag evita.
 
@@ -50,12 +68,15 @@ Na prática, o cliente trata de forma diferente: num 412, ele sabe que precisa b
 - [ ] Sei usar ETag também para cache com `If-None-Match`
 - [ ] Sei diferenciar 409 e 412
 - [ ] Sei comparar a versão enviada pelo cliente, e não só a carregada na transação
+- [ ] Sei tratar `If-Match` ausente (428) ou inválido (400), em vez de deixar virar 500
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P2-03 — ETag and `If-Match` on creditor configuration](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-03-etag-and-if-match-on-creditor-configuration.md)
+
+**Versões verificadas em nov/2026:** Spring Boot 4.1, Hibernate 7
 
 ---
 

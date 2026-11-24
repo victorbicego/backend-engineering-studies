@@ -8,7 +8,7 @@ Consequências práticas:
 - A **manobra de Conway inversa** muda deliberadamente a estrutura dos times para obter a arquitetura desejada: se queremos um serviço de pagamentos independente, criamos um time dono de pagamentos.
 - **Carga cognitiva:** um time só consegue ser dono de um pedaço de sistema que cabe na sua capacidade de entender e operar.
 
-O livro *Team Topologies* organiza isso em quatro tipos de time e três modos de interação:
+O livro *Team Topologies* (Matthew Skelton e Manuel Pais) organiza isso em quatro tipos de time e três modos de interação:
 
 | Tipo de time | Papel |
 | --- | --- |
@@ -23,12 +23,15 @@ Modos de interação: **colaboração** (trabalhar juntos por um período), **X-
 
 Um staff engineer que propõe uma mudança de arquitetura ignorando a estrutura dos times provavelmente vai falhar, por melhor que seja o desenho técnico.
 
+**A ponte com o DDD.** É a mesma ideia da aula 21.4: um bounded context tem um único time responsável. Na prática, **contexto ≈ time ≈ módulo ou serviço**. Quando essas três fronteiras coincidem, a comunicação e o código mudam juntos; quando não coincidem (um contexto dividido entre times, ou um time dono de vários contextos sem relação), a Lei de Conway cobra a diferença.
+
 **Exercício:** desenhe o mapa dos times da sua área e dos sistemas que cada um mantém. Identifique onde a arquitetura reflete a organização, onde a contradiz (sistemas compartilhados por vários times, times que dependem constantemente de outros) e proponha uma mudança, técnica ou organizacional.
 
 - [ ] Sei explicar a Lei de Conway e a manobra inversa
 - [ ] Conheço os tipos de time e os modos de interação do Team Topologies
 - [ ] Considero a estrutura dos times ao propor arquitetura
 - [ ] Sei explicar por que as fronteiras entre times viram fronteiras no sistema
+- [ ] Sei relacionar bounded context, time e módulo/serviço
 
 ---
 

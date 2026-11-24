@@ -13,7 +13,9 @@ A maioria das empresas de tecnologia tem uma **matriz de carreira** (career ladd
 
 (Os textos variam muito entre empresas; a tabela é só uma ilustração do formato.)
 
-É o documento mais importante para a sua promoção, porque define as regras do jogo. Se a sua empresa tem uma, peça ao seu gestor e estude em detalhe, incluindo os exemplos e a forma como ela é usada nas avaliações. Se não tem, use matrizes públicas como referência (várias empresas publicam as suas; o site progression.fyi reúne dezenas) e combine com o gestor quais critérios valem para você.
+Duas distinções que a tabela não mostra. Primeiro, **trilha técnica (IC, *individual contributor*) × trilha de gestão (EM, *engineering manager*)**: a partir de sênior, as carreiras se separam: uma segue aprofundando escopo técnico e influência, a outra passa a ser medida por resultados do time e pelo desenvolvimento das pessoas. Escolha pelo tipo de trabalho que você quer fazer no dia a dia, não pelo título. Segundo, **tech lead é um papel, não um nível**: alguém sênior ou staff conduz tecnicamente um time por um período. Já o nível staff costuma ter "arquétipos" (por exemplo, quem lidera tecnicamente um time, quem resolve os problemas mais difíceis, quem desenha a arquitetura de um domínio, quem faz a ponte com a diretoria), e a matriz da sua empresa diz quais ela reconhece. O papel de arquiteto, como nível ou como título, varia ainda mais entre empresas.
+
+É o documento mais importante para a sua promoção, porque define as regras do jogo. Se a sua empresa tem uma, peça ao seu gestor e estude em detalhe, incluindo os exemplos e a forma como ela é usada nas avaliações. Se não tem, use matrizes públicas como referência (várias empresas publicam as suas em handbooks de engenharia abertos; busque por "engineering career ladder" mais o nome da empresa e confira se o link ainda existe) e combine com o gestor quais critérios valem para você.
 
 **E se a matriz for vaga demais?** Muitas são ("demonstra impacto em nível de área"). Peça ao gestor exemplos concretos de pessoas promovidas recentemente e do que elas fizeram, e transforme cada critério vago em algo observável junto com ele ("para nós, impacto em nível de área significa conduzir uma decisão que mudou como pelo menos dois times trabalham"). Combinar a interpretação antes evita a surpresa de ouvir, no ciclo de promoção, que as suas evidências "não eram bem isso".
 
@@ -31,6 +33,7 @@ Critério (sênior): "Conduz o design de soluções para problemas ambíguos do 
 
 - [ ] Tenho a matriz de carreira da minha empresa ou uma referência combinada
 - [ ] Mapeei minhas evidências e lacunas para o próximo nível
+- [ ] Sei a diferença entre trilha técnica e de gestão, e entre tech lead (papel) e staff (nível)
 - [ ] Sei transformar critérios vagos da matriz em evidências observáveis com o gestor
 
 ---

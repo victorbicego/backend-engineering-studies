@@ -10,6 +10,16 @@ O negócio de uma empresa se divide em **subdomínios**, de três tipos diferent
 
 Essa classificação orienta **onde investir**. Um erro comum é gastar meses construindo algo genérico (um sistema de envio de e-mails, um motor de workflow) enquanto o core recebe pouca atenção ou é feito às pressas. Outro é tratar o core como genérico e comprar uma solução padrão que elimina justamente o diferencial da empresa.
 
+A classificação também orienta **como implementar** (é a ponte com as aulas 21.7 a 21.9). Uma heurística de Vlad Khononov (*Learning Domain-Driven Design*) é cruzar a **complexidade** do problema com a **vantagem competitiva** que ele dá:
+
+| Subdomínio | Complexidade / vantagem competitiva | Como implementar |
+| --- | --- | --- |
+| Core | Alta / alta | Modelo rico com DDD tático completo (aulas 21.7 a 21.9) |
+| Supporting | Baixa / baixa | Transaction script ou Active Record: CRUD simples, sem cerimônia (aula 21.9) |
+| Generic | Alta / baixa | Comprar, ou usar uma solução pronta ou de código aberto |
+
+Para decidir, também existem ferramentas como o **Core Domain Chart** e o **Domain Vision Statement**, e os canvases do repositório ddd-crew.
+
 A classificação muda com o tempo: o que era core pode virar commodity, e o que era supporting pode passar a ser diferencial.
 
 **Como descobrir o que é core?** Pergunte: o que os clientes (os credores) escolhem a empresa por fazer? Onde uma melhoria aumenta diretamente a taxa de recuperação ou a receita? O que um concorrente teria mais dificuldade de copiar? E também: onde a regra muda com mais frequência por decisão do negócio? Normalmente, o core é pequeno: uma parte do sistema, não ele todo.
@@ -20,6 +30,7 @@ A classificação muda com o tempo: o que era core pode virar commodity, e o que
 
 - [ ] Sei classificar os subdomínios da minha empresa
 - [ ] Sei usar a classificação para decidir onde investir
+- [ ] Sei ligar o tipo de subdomínio ao estilo de implementação
 - [ ] Sei a diferença entre subdomínio e bounded context
 
 ---

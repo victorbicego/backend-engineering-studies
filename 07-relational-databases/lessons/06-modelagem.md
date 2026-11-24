@@ -17,7 +17,7 @@ Uma exceção legítima à normalização são os **dados históricos**: o ender
 - **Datas:** `timestamptz` para instantes ("o pagamento foi registrado às 14h03"); `date` para datas de negócio ("vencimento em 10/11"), sem fuso horário.
 - **Restrições:** use `NOT NULL`, `CHECK`, `UNIQUE` e chaves estrangeiras. O banco é a última linha de defesa da integridade: bugs na aplicação, scripts manuais e outros sistemas passam pela validação do Java, mas não pela do banco.
 - **Estados:** `text` com `CHECK` costuma ser mais fácil de evoluir do que tipos `enum` nativos do PostgreSQL.
-- **Exclusão:** "soft delete" com uma coluna `excluida_em` mantém histórico, mas complica todas as consultas e os índices únicos; considere uma tabela de arquivo ou de auditoria.
+- **Exclusão:** "soft delete" com uma coluna `excluida_em` mantém histórico, mas complica todas as consultas (todas precisam de `WHERE excluida_em IS NULL`) e os índices únicos. Para os índices, a saída é torná-los parciais: `CREATE UNIQUE INDEX uq_devedor_email ON devedor (email) WHERE excluida_em IS NULL` garante e-mail único só entre os registros ativos. Considere também uma tabela de arquivo ou de auditoria.
 
 Alguns porquês que costumam gerar dúvida:
 
@@ -27,14 +27,14 @@ Alguns porquês que costumam gerar dúvida:
 
 **`timestamptz` guarda o fuso?** Não. Ele guarda um instante absoluto (em UTC, internamente) e converte para o fuso da sessão na exibição. O nome engana: o `timestamp` sem fuso é que é perigoso para instantes, porque não sabe a que fuso o valor se refere. Configure a sessão da aplicação em UTC e converta para o fuso do usuário só na apresentação.
 
-**Por que `text` com `CHECK` e não `enum`?** Adicionar um valor a um enum é fácil, mas remover ou renomear exige recriar o tipo, e os valores ficam espalhados entre o banco e o código. Com `CHECK`, mudar a lista é uma migração simples (trocar a restrição). Em ambos os casos, o JPA deve usar `@Enumerated(EnumType.STRING)`, nunca `ORDINAL`: com o ordinal, reordenar o enum Java corrompe silenciosamente todos os dados.
+**Por que `text` com `CHECK` e não `enum`?** Adicionar um valor a um enum é fácil (`ALTER TYPE ... ADD VALUE`), e renomear também (`ALTER TYPE ... RENAME VALUE`, desde o PostgreSQL 10), mas **remover** um valor não é suportado: é preciso criar um tipo novo e migrar as colunas. Além disso, os valores ficam espalhados entre o banco e o código. Com `CHECK`, mudar a lista é uma migração simples (trocar a restrição). Em ambos os casos, o JPA deve usar `@Enumerated(EnumType.STRING)`, nunca `ORDINAL`: com o ordinal, reordenar o enum Java corrompe silenciosamente todos os dados.
 
 ```sql
 CREATE TABLE acordo (
     id            uuid PRIMARY KEY,                       -- UUID v7 gerado pela aplicação
     divida_id     uuid NOT NULL REFERENCES divida(id),
     valor_total   numeric(19,2) NOT NULL CHECK (valor_total > 0),
-    moeda         char(3) NOT NULL DEFAULT 'EUR',
+    moeda         text NOT NULL DEFAULT 'EUR' CHECK (moeda ~ '^[A-Z]{3}$'),
     parcelas      smallint NOT NULL CHECK (parcelas BETWEEN 1 AND 24),
     status        text NOT NULL CHECK (status IN ('ATIVO','CUMPRIDO','QUEBRADO','CANCELADO')),
     criado_em     timestamptz NOT NULL DEFAULT now(),
@@ -46,17 +46,26 @@ CREATE UNIQUE INDEX uq_acordo_ativo ON acordo (divida_id) WHERE status = 'ATIVO'
 
 O índice único parcial do exemplo é uma forma elegante de garantir uma regra de negócio que, só na aplicação, seria vulnerável a condições de corrida: duas requisições simultâneas verificariam "não há acordo ativo" e criariam dois. Com o índice, a segunda falha com violação de unicidade, que a aplicação traduz em um erro de negócio (409).
 
-A partir do PostgreSQL 18, a função `uuidv7()` gera UUIDs v7 no próprio banco; em versões anteriores, gere-os na aplicação (por exemplo, com a biblioteca java-uuid-generator).
+Por que `text` com `CHECK` na moeda, e não `char(3)`? A documentação do PostgreSQL desaconselha `char(n)`: ele completa o valor com espaços e não traz ganho de desempenho em relação a `text`; o `CHECK` garante o formato de três letras do ISO 4217.
+
+**Onde gerar o UUID v7?** Há três opções, cada uma com uma consequência:
+
+- **No banco**, com `DEFAULT uuidv7()` (PostgreSQL 18+) e `@GeneratedValue` na entidade: o ID só existe depois do `INSERT`.
+- **No Hibernate**, com `@Id @UuidGenerator(style = UuidGenerator.Style.VERSION_7)` (Hibernate 7.1+): o ID é gerado quando a entidade é persistida.
+- **Na aplicação**, antes de chamar o repositório (por exemplo, com a biblioteca java-uuid-generator): útil para idempotência e para publicar eventos com o ID antes de gravar. Mas atenção à armadilha da aula 6.5: com o ID já preenchido, o `save()` do Spring Data não sabe se a entidade é nova e faz um `SELECT` antes do `INSERT` (ou um `merge`). A saída é implementar `Persistable<UUID>` com um `isNew()` explícito, ou usar o campo `@Version` para indicar entidades novas.
 
 Lembre também de indexar as colunas de chave estrangeira (`divida_id` no exemplo): o PostgreSQL não cria esse índice automaticamente, e ele é necessário tanto para os joins quanto para apagar ou alterar linhas da tabela referenciada sem varrer a tabela inteira.
 
 **Exercício:** revise o esquema de uma tabela importante do seu trabalho com esta lista: tipos de dinheiro e de data, restrições que faltam, chave primária, regras de negócio que poderiam ser garantidas por índices únicos parciais. Escreva a migração com as melhorias.
 
 - [ ] Sei os tipos corretos para dinheiro e datas
-- [ ] Sei os trade-offs entre sequência, UUID v4 e UUID v7
+- [ ] Sei os trade-offs entre sequência, UUID v4 e UUID v7, e onde gerar o UUID
 - [ ] Uso restrições do banco para proteger regras de integridade
 - [ ] Sei quando desnormalizar e quem mantém a cópia atualizada
 - [ ] Indexo as colunas de chave estrangeira
+- [ ] Sei manter índices únicos corretos com soft delete
+
+**Versões verificadas em nov/2026:** PostgreSQL 18 (`uuidv7()` nativo), Hibernate 7.1 (`@UuidGenerator(style = VERSION_7)`)
 
 ## Tickets do projeto depois desta aula
 

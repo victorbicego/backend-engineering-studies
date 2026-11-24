@@ -7,8 +7,11 @@
 | Colunar largo | Cassandra, ScyllaDB | Escrita massiva, séries temporais, multi-região ativo-ativo | Consultas fora da chave de partição; consistência forte |
 | Busca | Elasticsearch, OpenSearch | Texto, relevância, filtros combinados, agregações rápidas | Ser a fonte da verdade; transações |
 | Grafo | Neo4j | Relações profundas: detecção de fraude, redes de relacionamento | Escala horizontal simples; operações em massa |
-| Séries temporais | TimescaleDB, InfluxDB | Métricas e eventos ordenados por tempo, com agregações por período | Uso geral |
+| Séries temporais | TimescaleDB (extensão do PostgreSQL, da Tiger Data), InfluxDB | Métricas e eventos ordenados por tempo, com agregações por período | Uso geral |
 | Colunar analítico | ClickHouse, BigQuery | Agregações sobre bilhões de linhas | Atualizações frequentes de linhas individuais |
+| SQL distribuído (NewSQL) | Spanner, CockroachDB, YugabyteDB, TiDB, Aurora DSQL | SQL com transações ACID entre nós e, em vários deles, entre regiões; escala horizontal sem sharding manual | Latência (o commit precisa de consenso entre nós ou regiões) e, em geral, maturidade de extensões e compatibilidade total com o PostgreSQL |
+
+O SQL distribuído não é "NoSQL", mas entra aqui porque é a resposta padrão para "preciso de SQL **e** escala horizontal **e** várias regiões". Pergunte primeiro se o PostgreSQL da aula 13.1 realmente não basta: o preço é latência em toda escrita e um sistema mais difícil de operar.
 
 Um cuidado com o rótulo "NoSQL": cada família faz escolhas muito diferentes, e o que vale para uma não vale para outra. E vários bancos relacionais hoje oferecem recursos de documento (JSONB), assim como bancos NoSQL oferecem consultas parecidas com SQL.
 
@@ -18,7 +21,7 @@ Um cuidado com o rótulo "NoSQL": cada família faz escolhas muito diferentes, e
 
 A escolha começa **sempre** pelos padrões de acesso e pelos requisitos (volume, latência, consistência, consultas necessárias), nunca pela tecnologia da moda ou pela vontade de aprender algo novo no projeto de produção.
 
-**Transações hoje:** o MongoDB suporta transações entre documentos desde a versão 4, e o DynamoDB tem `TransactWriteItems` (com limites de itens e custo dobrado). Elas existem, mas são mais caras e limitadas que no relacional, e o modelo continua sendo pensado para que a maioria das operações não precise delas.
+**Transações hoje:** o MongoDB suporta transações entre documentos desde a versão 4.0 (em replica sets; em clusters com sharding, desde a 4.2), e o DynamoDB tem `TransactWriteItems` (com limites de itens e custo dobrado). Elas existem, mas são mais caras e limitadas que no relacional, e o modelo continua sendo pensado para que a maioria das operações não precise delas.
 
 **Exercício:** para cada família da tabela, encontre um caso de uso no domínio de cobrança (ou num sistema que você conhece) em que ela seria a melhor escolha, e um em que seria uma escolha ruim. Justifique cada um.
 
@@ -26,6 +29,9 @@ A escolha começa **sempre** pelos padrões de acesso e pelos requisitos (volume
 - [ ] Sei por que a escolha começa pelos padrões de acesso
 - [ ] Sei por que abrir mão de joins e transações permite escalar horizontalmente
 - [ ] Sei que "schemaless" significa schema implícito na aplicação
+- [ ] Sei quando o SQL distribuído é a alternativa e o que ele cobra
+
+**Versões verificadas em nov/2026:** MongoDB 8.x (transações multi-documento desde a 4.0/4.2), TimescaleDB (Tiger Data), Aurora DSQL, CockroachDB, YugabyteDB, Spanner
 
 ---
 

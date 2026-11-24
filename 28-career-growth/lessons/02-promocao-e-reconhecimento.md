@@ -1,6 +1,6 @@
 # 28.2 Promoção é reconhecimento
 
-Na maioria das empresas, a promoção **reconhece** que você **já está atuando no nível seguinte** há algum tempo (normalmente de 6 a 12 meses), de forma consistente. Ela não é um prêmio por ser um ótimo profissional no nível atual. Ser um excelente pleno, que entrega muito e com qualidade, não faz de ninguém sênior: é preciso demonstrar o **escopo** e as **responsabilidades** de sênior.
+Na maioria das empresas, a promoção **reconhece** que você **já está atuando no nível seguinte** há algum tempo (em muitas empresas, algo como 6 a 12 meses; pergunte qual é o critério da sua), de forma consistente. Ela não é um prêmio por ser um ótimo profissional no nível atual. Ser um excelente pleno, que entrega muito e com qualidade, não faz de ninguém sênior: é preciso demonstrar o **escopo** e as **responsabilidades** de sênior.
 
 **Por que as empresas fazem assim?** Porque promover alguém é uma aposta de que a pessoa vai sustentar aquele nível, e a melhor evidência disso é ela já estar sustentando. Promover pelo potencial e descobrir depois que não funcionou é ruim para a empresa e muito ruim para a pessoa, que passa a ser avaliada por uma régua que ainda não alcança.
 

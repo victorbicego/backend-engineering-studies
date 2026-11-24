@@ -4,8 +4,8 @@ Code smells ("cheiros de código") são sintomas: não são necessariamente erro
 
 | Smell | Sintoma | Refatoração típica |
 | --- | --- | --- |
-| Método longo | Mais de uma tela, vários níveis de indentação | Extract method |
-| Classe grande | Muitos campos e métodos sem relação | Extract class |
+| Método longo (*Long Function* na 2ª edição) | Mais de uma tela, vários níveis de indentação | Extract method |
+| Classe grande (*God class*) | Muitos campos e métodos sem relação; a classe que "sabe tudo" | Extract class |
 | Feature envy | Um método usa mais dados de outra classe do que da própria | Move method |
 | Primitive obsession | `String` para CPF ou IBAN, `BigDecimal` solto para dinheiro, `int` para status | Value objects (records) |
 | Long parameter list | Métodos com cinco ou mais parâmetros | Introduce parameter object |
@@ -14,8 +14,15 @@ Code smells ("cheiros de código") são sintomas: não são necessariamente erro
 | Divergent change | Uma classe muda por motivos diferentes | Extract class (Single Responsibility) |
 | Comentários explicando o "o quê" | O código não se explica sozinho | Rename, extract method com nome claro |
 | Código morto | Métodos, parâmetros e flags que ninguém usa | Remover (o Git guarda o histórico) |
-| Switch repetido sobre o mesmo tipo | O mesmo `switch (tipo)` em vários lugares | Polimorfismo, Strategy ou sealed types (aula 1.4) |
+| Switch repetido sobre o mesmo tipo (*Repeated Switches* na 2ª edição) | O mesmo `switch (tipo)` em vários lugares | Polimorfismo, Strategy ou sealed types (aula 1.4) |
+| Cadeia de mensagens (*message chains*) | `a.getB().getC().getD()`: o chamador conhece o caminho todo (Lei de Demeter, aula 4.7) | Hide delegate, ou mover o método para quem tem o dado |
+| Intermediário (*middle man*) | Uma classe que só repassa chamadas para outra | Remove middle man, inline |
+| Dados mutáveis | Campos e setters públicos; qualquer um altera o estado de qualquer lugar | Encapsular, objetos imutáveis (records) |
+| Herança recusada (*refused bequest*) | A subclasse não quer ou não usa o que herdou (aulas 4.2 e 4.3) | Trocar herança por composição |
+| Modelo de domínio anêmico | Entidades só com getters e setters, e toda a regra nos `Service` (aula 21.9) | Mover a regra para dentro do objeto (Tell, Don't Ask, aula 4.7) |
 | Generalidade especulativa | Abstrações e parâmetros "para o futuro" | Inline, remover (YAGNI, aula 4.7) |
+
+Os nomes acima são os da 1ª edição de *Refactoring* (1999); a 2ª edição (2018) renomeou alguns (por exemplo, *Long Method* virou *Long Function* e *Switch Statements* virou *Repeated Switches*), então você vai ver os dois nomes em livros e ferramentas.
 
 **Shotgun surgery e divergent change são opostos.** No primeiro, uma mudança está espalhada por muitas classes (coesão baixa no nível do pacote). No segundo, uma classe concentra muitas mudanças diferentes (coesão baixa no nível da classe). Os dois são sintomas da aula 4.1.
 
@@ -24,18 +31,26 @@ Code smells ("cheiros de código") são sintomas: não são necessariamente erro
 Merece destaque porque é o smell mais comum em código de negócio, e o mais barato de corrigir:
 
 ```java
-// Antes: qualquer String serve, e a validação se repete em vários lugares
-void registrarPagamento(String iban, BigDecimal valor, String moeda, String status) { ... }
-registrarPagamento(valor.toString(), iban, "EUR", "PAGO");   // compila, mas está tudo trocado
+class PagamentosAntes {
+    // Antes: tudo é String, qualquer ordem compila, e a validação se repete em vários lugares
+    void registrarPagamento(String iban, String valor, String moeda, String status) { /* ... */ }
+
+    void exemplo(String iban, String valor) {
+        registrarPagamento("EUR", iban, valor, "PAGO");   // compila, mas está tudo trocado
+    }
+}
 
 // Depois: tipos que se validam e não podem ser confundidos
 record Iban(String valor) {
     Iban { if (!IbanValidator.valido(valor)) throw new IllegalArgumentException("IBAN inválido"); }
 }
-void registrarPagamento(Iban iban, Dinheiro valor, StatusPagamento status) { ... }
+
+class PagamentosDepois {
+    void registrarPagamento(Iban iban, Dinheiro valor, StatusPagamento status) { /* ... */ }
+}
 ```
 
-Os ganhos: a validação acontece uma vez, na criação; o compilador impede trocar parâmetros; o nome do tipo documenta o significado; e comportamentos ligados ao valor (formatar, mascarar para logs, comparar) ganham um lugar natural. **E o custo de criar tantos tipos?** Com records, cada um é uma linha ou poucas linhas, e o custo em tempo de execução é desprezível (aula 2.3). O mapeamento para o banco e para o JSON pode ser feito com conversores, uma vez para cada tipo.
+Os ganhos: a validação acontece uma vez, na criação; o compilador impede trocar parâmetros; o nome do tipo documenta o significado; e comportamentos ligados ao valor (formatar, mascarar para logs, comparar) ganham um lugar natural. **E o custo de criar tantos tipos?** Com records, cada um é uma linha ou poucas linhas, e o custo em tempo de execução é pequeno e frequentemente eliminado pelo JIT (aula 2.3); como o Java 25 ainda não tem value classes, cada record continua sendo uma alocação. O mapeamento para o banco e para o JSON pode ser feito com conversores, uma vez para cada tipo.
 
 ## Comentários
 

@@ -50,11 +50,21 @@ Com event sourcing, um processo (o *projetor*) consome os eventos e mantém tabe
 
 O custo é a consistência eventual entre a escrita e a leitura: depois de um comando, a tela pode mostrar o dado antigo por alguns instantes. Telas que precisam mostrar o resultado imediato podem usar o resultado do próprio comando, ou esperar a projeção alcançar a versão gravada.
 
+## Event store na prática
+
+As perguntas que aparecem assim que se sai do exemplo:
+
+- **Posso usar o Kafka como event store?** Não como o store principal. Faltam duas coisas essenciais: a **concorrência otimista por agregado** (o Kafka não recusa um evento porque a "versão 7" daquele agregado já existe) e a **leitura eficiente por chave** (para reconstruir uma dívida, você teria que ler a partição inteira e filtrar). O Kafka é ótimo para **distribuir** os eventos depois de gravados; o store costuma ser um banco (uma tabela no PostgreSQL) ou uma ferramenta dedicada.
+- **Como os eventos saem do store para os outros serviços?** Com as mesmas técnicas do tópico: um Outbox (aula 9.5), CDC sobre a tabela de eventos, ou as *subscriptions* que ferramentas dedicadas oferecem. Nunca gravando no store e publicando no Kafka em seguida (dual write).
+- **Como o projetor sabe de onde continuar?** Ele guarda um **checkpoint** (a posição do último evento processado) e, de preferência, o atualiza na mesma transação em que altera a tabela de leitura. Sem isso, ele precisa ser idempotente, porque vai reprocessar eventos depois de uma falha (aula 9.6).
+- **Quanto custa reconstruir uma projeção?** Reprocessar milhões de eventos pode levar horas. A prática é construir a projeção nova em paralelo (numa tabela nova), esperar que ela alcance o presente e então trocar a leitura para ela, sem tirar a antiga do ar.
+- **Ferramentas:** no ecossistema Java, o **Axon Framework** é o mais conhecido; há stores dedicados como o **KurrentDB** (antigo EventStoreDB); no .NET, o **Marten** usa o PostgreSQL como event store. Para um primeiro uso, uma tabela no PostgreSQL com a restrição única em `(agregado_id, versao)` resolve, e ensina o que as ferramentas automatizam.
+
 **CQRS sem event sourcing** é bem mais comum e mais simples: o mesmo banco, com o modelo de domínio (JPA) para escrever e consultas SQL diretas ou views para ler (aula 6.5). Ou uma réplica e um índice de busca para leitura. Nem todo CQRS precisa de dois bancos.
 
 ## Quando usar
 
-Use event sourcing quando o **histórico é o próprio negócio**: contabilidade, sistemas financeiros com exigência de auditoria regulatória, o histórico completo de cada interação com um devedor. Para a maioria dos sistemas, uma tabela de auditoria ou o padrão Outbox resolvem as necessidades de histórico com muito menos custo.
+Use event sourcing quando o **histórico é o próprio negócio**: contabilidade, sistemas financeiros com exigência de auditoria regulatória, o histórico completo de cada interação com um devedor. Para a maioria dos sistemas, uma **tabela de auditoria**, o **Hibernate Envers** (que grava automaticamente uma versão de cada entidade alterada) ou tabelas temporais resolvem as necessidades de histórico com muito menos custo. O Outbox, por outro lado, **não** é histórico: ele é um mecanismo de transporte, e as linhas são apagadas depois de publicadas.
 
 Um bom meio-termo é aplicar event sourcing a **uma parte** do sistema, onde ele realmente compensa (o saldo e os lançamentos de cada dívida, por exemplo), e manter o resto com o modelo tradicional. Não precisa ser uma decisão para o sistema inteiro.
 
@@ -65,6 +75,9 @@ Um bom meio-termo é aplicar event sourcing a **uma parte** do sistema, onde ele
 - [ ] Sei quando event sourcing vale a pena e quando não
 - [ ] Sei como a concorrência é controlada no event store
 - [ ] Sei que CQRS não exige event sourcing nem dois bancos
+- [ ] Sei por que o Kafka não serve como event store principal, e como publicar e projetar os eventos com checkpoint
+
+**Versões verificadas em nov/2026:** Java 25 (record patterns e `switch` exaustivo)
 
 ---
 

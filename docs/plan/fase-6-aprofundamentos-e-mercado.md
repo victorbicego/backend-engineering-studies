@@ -1,13 +1,13 @@
 # Fase 6 — Aprofundamentos e preparação para o mercado
 
-As fases 1 a 5 formam o núcleo do plano. Esta fase reúne quatro tópicos que **diferenciam** você no mercado, especialmente para vagas sênior, tech lead e arquiteto em empresas internacionais e no setor financeiro de Zurique. Eles não precisam ser estudados em sequência nem depois de tudo: cada um tem o seu momento ideal.
+As fases 1 a 5 formam o núcleo do plano. Esta fase reúne quatro tópicos (49 aulas) que **diferenciam** você no mercado, especialmente para vagas sênior, tech lead e arquiteto em empresas internacionais e no setor financeiro. O mercado-alvo principal do plano é Berlim; Zurique (setor financeiro, QR-bill suíça, FINMA) é um mercado secundário e opcional, que aparece nos tópicos 29 e 32. Eles não precisam ser estudados em sequência nem depois de tudo: cada um tem o seu momento ideal.
 
 | Tópico | Quando estudar | Depende de |
 | --- | --- | --- |
 | 29. Algoritmos e estruturas de dados | Nos 4 a 6 meses antes de aplicar para vagas | Nada; só Java |
-| 30. IA para engenheiros backend | Aulas 30.1 a 30.4 desde o início do plano; aulas 30.5 a 30.13 depois da Fase 3 | Tópicos 6, 12, 17 e 19 |
-| 31. Multi-tenancy | Depois da Fase 2, ou quando o seu trabalho envolver vários clientes | Tópicos 6, 7, 11, 12 e 19 |
-| 32. Sistemas financeiros e pagamentos | Depois da Fase 2; antes de aplicar para bancos, seguradoras e fintechs | Tópicos 7, 8, 9 e 21 |
+| 30. IA para engenheiros backend | Aulas 30.1 a 30.4 desde o início do plano; aulas 30.5 a 30.13 depois da Fase 3 | Tópicos 6, 7 (pgvector), 12, 17 e 19 |
+| 31. Multi-tenancy | Depois da Fase 3 (o tópico 19, Segurança, é pré-requisito), ou quando o seu trabalho envolver vários clientes | Tópicos 6, 7, 11, 12 e 19; as aulas também fazem referência a 3, 9, 13, 15 e 17 |
+| 32. Sistemas financeiros e pagamentos | Depois do tópico 21 (DDD, Fase 4); antes de aplicar para bancos, seguradoras e fintechs | Tópicos 7, 8, 9 e 21; as aulas também fazem referência a 1, 5, 10, 12, 13, 17, 19, 24 e 26 |
 
 ## 29. Algoritmos e estruturas de dados
 
@@ -35,7 +35,7 @@ O objetivo é passar com segurança nas rodadas de código das entrevistas para 
 
 **Erros comuns:** começar a codificar sem entender o problema nem discutir a complexidade; ficar em silêncio durante a entrevista; decorar soluções em vez de entender o padrão; esquecer casos de borda.
 
-**Entregável:** módulo `algoritmos/` com uma pasta por padrão, soluções com testes JUnit e a complexidade comentada, e a planilha de acompanhamento com repetição espaçada.
+**Entregável:** pasta `29-algorithms/` (módulo Maven) com uma pasta por padrão, soluções com testes JUnit e a complexidade comentada, e a planilha de acompanhamento com repetição espaçada.
 
 ## 30. IA para engenheiros backend
 
@@ -95,7 +95,7 @@ O objetivo é dominar o conhecimento de domínio que o setor financeiro mais val
 5. **Conciliação:** em camadas, com fila de exceções.
 6. **Consistência em pagamentos:** os erros mais caros e as defesas; o fluxo de repasse aos credores.
 7. **Juros e calendários:** convenções de contagem de dias, taxas variáveis, dias úteis, fusos horários.
-8. **Auditoria e regulação:** trilha imutável, quatro olhos, PCI DSS, BaFin, FINMA, DORA.
+8. **Auditoria e regulação:** trilha imutável, quatro olhos, PCI DSS, BaFin, FINMA e o regulamento europeu DORA (resiliência operacional digital; não confundir com as métricas DORA de entrega do tópico 18).
 9. **Projeto:** núcleo financeiro com ledger, conciliação e controles.
 
 **Erros comuns:** guardar só uma coluna de saldo; quitar dívidas antes da liquidação; arredondar em cada passo; forçar correspondências duvidosas na conciliação.

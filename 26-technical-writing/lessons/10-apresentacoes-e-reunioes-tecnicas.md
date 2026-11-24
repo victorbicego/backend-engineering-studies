@@ -14,7 +14,7 @@ Regras práticas: uma ideia por slide; slides com pouco texto (você fala, o sli
 
 **Conduzir uma reunião técnica** (uma revisão de design, uma discussão de incidente, uma decisão):
 
-- **Objetivo e pauta enviados antes**, com o material para ler (de preferência um documento curto, tópico 24). Uma reunião sem objetivo claro raramente termina numa decisão.
+- **Objetivo e pauta enviados antes**, com o material para ler (de preferência um documento curto, tópico 24). Uma reunião sem objetivo claro raramente termina numa decisão. Uma alternativa a slides, para decisões importantes, é a **leitura silenciosa**: nos primeiros 10 a 20 minutos todos leem o documento (um texto narrativo de poucas páginas, o chamado *6-pager*), e só depois vem a discussão. Para uma RFC, a **pré-leitura** feita por cada revisor antes da reunião cumpre o mesmo papel.
 - **Comece pelo objetivo** ("ao final, queremos decidir entre A e B") e controle o tempo.
 - **Inclua todo mundo:** pergunte diretamente a quem ainda não falou ("Ana, como isso afeta o time de faturas?"). Pessoas mais quietas frequentemente têm a informação que falta.
 - **Traga a discussão de volta** quando ela se desviar: "é um ponto importante; vamos anotá-lo e tratar separadamente".
@@ -39,7 +39,7 @@ Uma nota sobre a Alemanha: apresentações e reuniões costumam ser objetivas, p
 
 - [ ] Estruturo apresentações com a mensagem principal no início e um pedido claro no fim
 - [ ] Ensaio em voz alta e preparo as perguntas difíceis
-- [ ] Conduzo reuniões com objetivo, pauta, decisões e resumo escrito
+- [ ] Conduzo reuniões com objetivo, pauta, decisões e resumo escrito (e conheço a alternativa da leitura silenciosa)
 - [ ] Sei responder com honestidade a uma pergunta que não sei
 
 ---

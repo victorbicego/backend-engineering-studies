@@ -25,16 +25,26 @@ Um cuidado: **não se faz média de percentis**. O p99 de três instâncias não
 
 **O joelho da curva.** Conforme a utilização de um recurso (CPU, pool de conexões, disco) se aproxima de 100%, a latência não cresce de forma linear: as filas crescem e ela explode. Na prática, sistemas ficam saudáveis até 70% a 80% de utilização. Um teste de carga em degraus crescentes mostra onde fica esse joelho e, portanto, a **capacidade real** do serviço.
 
+A teoria de filas explica o formato: no modelo mais simples (uma fila, um servidor), o tempo de resposta é `R = S / (1 − ρ)`, em que `S` é o tempo de serviço sem fila e `ρ` a utilização. Com `ρ = 50%`, o tempo dobra; com 90%, é 10 vezes; com 99%, 100 vezes. Na prática há um agravante, descrito pela **Universal Scalability Law**: acrescentar threads ou instâncias não escala linearmente, porque a contenção (locks, conexões do banco) e a coordenação entre os participantes fazem o throughput total parar de crescer e até **cair** a partir de certo ponto. Por isso mais threads nem sempre aumentam a capacidade.
+
 **Coordinated omission.** Ferramentas de carga que esperam a resposta antes de enviar a próxima requisição (*modelo fechado*) diminuem o ritmo justamente quando o sistema fica lento, escondendo as piores latências. Usuários reais não esperam o seu servidor: continuam chegando. Use geradores com **taxa de chegada constante** (*modelo aberto*):
 
 ```javascript
 // k6: 500 requisições por segundo, constantes, durante 5 minutos
+import http from 'k6/http';
+
 export const options = {
   scenarios: { carga: { executor: 'constant-arrival-rate', rate: 500, timeUnit: '1s',
-                        duration: '5m', preAllocatedVUs: 200 } },
+                        duration: '5m', preAllocatedVUs: 200, maxVUs: 1000 } },
   thresholds: { http_req_duration: ['p(99)<200'] },
 };
+
+export default function () {
+  http.get('http://localhost:8080/api/dividas/123');
+}
 ```
+
+O `maxVUs` é o teto de usuários virtuais que o k6 pode criar quando o sistema fica lento: no modelo aberto, cada requisição presa ocupa um VU, e sem esse teto o k6 avisa que não tem VUs suficientes e passa a descartar iterações, distorcendo justamente o cenário que você quer ver.
 
 ## Armadilhas comuns em testes de carga
 
@@ -54,13 +64,15 @@ Durante o teste, observe CPU, memória, pausas de GC, uso dos pools de threads e
 - [ ] Sei por que usar percentis e por que não fazer média de percentis
 - [ ] Sei aplicar a Lei de Little para dimensionar pools
 - [ ] Sei o que é coordinated omission e como evitar
-- [ ] Sei encontrar a capacidade real com um teste em degraus
+- [ ] Sei encontrar a capacidade real com um teste em degraus e explicar o joelho da curva (fila e contenção)
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-10 — Performance baseline with load tests](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-10-performance-baseline-with-load-tests.md)
+
+**Versões verificadas em nov/2026:** k6 2.4 (executor `constant-arrival-rate` com `preAllocatedVUs` e `maxVUs`)
 
 ---
 

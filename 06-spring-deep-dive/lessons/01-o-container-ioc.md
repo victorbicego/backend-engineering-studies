@@ -8,8 +8,10 @@ Na inicialização, o `ApplicationContext`:
 
 1. **Lê as definições de beans** a partir do component scan (`@Component`, `@Service`, `@Repository`, `@Controller`), de métodos `@Bean` em classes `@Configuration` e da auto-configuration do Spring Boot.
 2. **Resolve o grafo de dependências** e decide a ordem de criação.
-3. Para cada bean: **instancia**, **injeta as dependências**, roda os **`BeanPostProcessor`s** (é aqui que proxies para `@Transactional`, `@Async` e outros são criados), chama métodos `@PostConstruct` e registra o bean.
+3. Para cada bean: **instancia**, **injeta as dependências** e então inicializa, nesta ordem: `BeanPostProcessor`s de "antes da inicialização" (é um deles que dispara o `@PostConstruct`), `afterPropertiesSet()`/`initMethod` e, por último, `BeanPostProcessor`s de "depois da inicialização" — é neste passo final que os proxies de `@Transactional`, `@Async`, `@Cacheable` e afins são criados. Só então o bean é registrado.
 4. No desligamento, chama `@PreDestroy`.
+
+Uma consequência da ordem acima: dentro do `@PostConstruct` o bean ainda é o objeto "cru", sem proxy. Se ele chamar um método seu anotado com `@Transactional` ou `@Cacheable`, a anotação não vale (mesmo problema da chamada interna, aula 6.2). Para trabalho de inicialização que precisa de transação, use um `@EventListener` de `ApplicationReadyEvent` ou um `SmartLifecycle`, que rodam com o contexto já completo.
 
 Repare que as definições são lidas **antes** de qualquer bean ser criado. Existe uma etapa intermediária: os `BeanFactoryPostProcessor`s podem alterar as **definições** (é assim que os placeholders `${...}` são resolvidos, por exemplo), enquanto os `BeanPostProcessor`s alteram as **instâncias**. Você raramente escreve um deles, mas saber que existem explica muito do "mágico" do Spring.
 
@@ -47,7 +49,7 @@ Injeção por setter ainda tem um uso legítimo: dependências realmente **opcio
 
 - `singleton` (padrão): uma instância por contexto, compartilhada por todas as threads; por isso **precisa ser thread-safe**, sem estado mutável compartilhado. Um campo como `private Fatura faturaAtual` num `@Service` é um bug de concorrência: duas requisições simultâneas escrevem no mesmo campo. Guarde estado em variáveis locais, em parâmetros ou no banco. Campos imutáveis (`final`, com dependências e configuração) são seguros. Caches internos precisam de estruturas concorrentes (`ConcurrentHashMap`, aula 3.4).
 - `prototype`: uma nova instância a cada injeção. Atenção: injetar um prototype num singleton cria **uma** instância só, no momento da injeção. Para obter uma nova a cada uso, injete `ObjectProvider<T>` e chame `getObject()`.
-- `request` e `session`: por requisição ou sessão HTTP. Funcionam injetados em singletons porque o Spring injeta um proxy que encontra a instância certa da requisição atual.
+- `request` e `session`: por requisição ou sessão HTTP. Para injetá-los num singleton, o bean precisa de um **proxy de escopo**, que encontra a instância certa da requisição atual: `@RequestScope` e `@SessionScope` já o incluem, e com `@Scope("request")` puro é preciso declarar `proxyMode = ScopedProxyMode.TARGET_CLASS` (ou injetar um `ObjectProvider<T>`). Sem isso, a aplicação falha com `Scope 'request' is not active`.
 
 ## Várias implementações
 
@@ -69,11 +71,14 @@ class Notificador {
 
 **Exercício:** troque toda a injeção por campo de um serviço por injeção por construtor e escreva um teste unitário dele criando a classe com `new`, sem Spring. Depois liste os beans singleton do projeto que têm campos mutáveis e verifique se algum tem problema de concorrência.
 
-- [ ] Sei descrever o ciclo de vida de um bean
+- [ ] Sei descrever o ciclo de vida de um bean e por que o `@PostConstruct` roda antes de o proxy existir
 - [ ] Uso injeção por construtor e sei por que ela é melhor
 - [ ] Sei por que beans singleton precisam ser thread-safe
 - [ ] Sei o que acontece ao injetar um prototype num singleton
+- [ ] Sei quando um bean `request`/`session` precisa de proxy de escopo
 - [ ] Sei injetar várias implementações para montar uma Strategy
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4.2 (vale também para 4.1), Spring Framework 7.1 (7.0 no Boot 4.1)
 
 ---
 

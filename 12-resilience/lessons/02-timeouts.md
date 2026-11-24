@@ -19,7 +19,7 @@ var httpClient = HttpClient.newBuilder()
     .connectTimeout(Duration.ofSeconds(1))      // timeout de conexão
     .build();
 var factory = new JdkClientHttpRequestFactory(httpClient);
-factory.setReadTimeout(Duration.ofMillis(800)); // timeout de leitura
+factory.setReadTimeout(Duration.ofMillis(800)); // no cliente JDK: limite de requisição até a resposta chegar
 
 RestClient cliente = RestClient.builder()
     .requestFactory(factory)
@@ -27,9 +27,13 @@ RestClient cliente = RestClient.builder()
     .build();
 ```
 
-Não esqueça os outros lugares onde se espera: obter uma conexão do pool do banco (`connection-timeout` do Hikari), consultas lentas (`statement_timeout` do PostgreSQL ou `jakarta.persistence.query.timeout`), chamadas ao Redis, produção de mensagens no Kafka (`delivery.timeout.ms`) e locks (`tryLock` com tempo).
+**Atenção: "timeout de leitura" não significa a mesma coisa em todo cliente.** No cliente HTTP do JDK, o `setReadTimeout` acima vira o `HttpRequest.timeout`: um limite para a resposta chegar (segundo o Javadoc, "se a resposta não for recebida dentro do tempo"), ou seja, um timeout de **requisição**, não de leitura de socket. Já no Apache HttpClient 5, no Reactor Netty e no OkHttp, o timeout de leitura vale para a espera por **cada** pedaço de dados no socket, e uma resposta que chega aos poucos nunca o estoura. Leia a documentação do cliente que você usa, e, para o corpo da resposta (principalmente com streaming), confirme se o timeout o cobre ou se é preciso um limite total à parte.
 
-**E o timeout total da operação?** O timeout de leitura vale para cada pacote recebido, não para a resposta inteira: uma resposta que chega aos poucos (um byte a cada 700 ms) nunca estoura um timeout de leitura de 800 ms. Para um limite total, use um timeout de requisição (no `HttpClient` do JDK, `HttpRequest.timeout`) ou um `TimeLimiter` (aula 12.8).
+No Spring Boot 4, o jeito idiomático é por propriedades, sem montar a fábrica à mão: `spring.http.clients.connect-timeout` e `spring.http.clients.read-timeout` valem para os clientes autoconfigurados, e, segundo a documentação do Boot 4, os clientes declarativos (`@HttpExchange`) podem ter valores por grupo em `spring.http.serviceclient.<grupo>.*`. O Boot aplica as propriedades ao cliente HTTP que estiver no classpath, e a semântica de cada uma segue a do cliente escolhido.
+
+Não esqueça os outros lugares onde se espera: obter uma conexão do pool do banco (`connection-timeout` do Hikari, que por padrão é de **30 segundos**: na prática, um "infinito disfarçado"), consultas lentas (`statement_timeout` do PostgreSQL ou `jakarta.persistence.query.timeout`), resolução de DNS e handshake TLS (que contam no tempo total e nem sempre têm timeout próprio), chamadas ao Redis, produção de mensagens no Kafka (`delivery.timeout.ms`) e locks (`tryLock` com tempo).
+
+**E o timeout total da operação?** Um timeout de leitura de socket (como o do Apache ou do Netty) vale para cada pacote recebido, não para a resposta inteira: uma resposta que chega aos poucos (um byte a cada 700 ms) nunca estoura um timeout de leitura de 800 ms. Para um limite total, use um timeout de requisição (no `HttpClient` do JDK, `HttpRequest.timeout`, que é o que o exemplo acima configura) ou, em código assíncrono, um `TimeLimiter` (aula 12.8); para código bloqueante, o timeout do próprio cliente costuma ser a opção mais simples.
 
 **Exercício:** liste todas as chamadas externas de um serviço do seu trabalho (HTTP, banco, cache, mensageria) com o timeout atual de cada uma, incluindo os padrões das bibliotecas. É bem provável que algumas não tenham nenhum. Defina valores com base no p99 e configure.
 
@@ -37,13 +41,15 @@ Não esqueça os outros lugares onde se espera: obter uma conexão do pool do ba
 - [ ] Sei escolher valores com base no p99 e no orçamento total
 - [ ] Lembro dos timeouts de pool, consulta, cache e mensageria
 - [ ] Mantenho timeouts internos menores que os das camadas que me chamam
-- [ ] Sei a diferença entre timeout de leitura e timeout total da requisição
+- [ ] Sei a diferença entre timeout de leitura, timeout de requisição e timeout total, e o que cada cliente realmente implementa
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P2-27 — Timeouts on every remote call](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-27-timeouts-on-every-remote-call.md)
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4.1, Spring Framework 7.1
 
 ---
 

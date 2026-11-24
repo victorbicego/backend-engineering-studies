@@ -6,26 +6,32 @@ Cinco técnicas, da mais simples à mais especializada.
 
 ## 1. Testes de estresse com largada simultânea
 
-Várias threads esperam um sinal e começam ao mesmo tempo, maximizando a chance de intercalação. Sem a largada, a primeira thread costuma terminar antes de a última começar, e o teste não testa nada.
+Várias threads esperam um sinal e começam ao mesmo tempo, maximizando a chance de intercalação. Sem a largada, a primeira thread costuma terminar antes de a última começar, e o teste não testa nada. O sinal é um `CountDownLatch`: um contador regressivo em que as threads chamam `await()` e ficam paradas até que `countDown()` leve o contador a zero. Para a largada ser de fato simultânea, o pool tem uma thread por tarefa.
 
 ```java
 @RepeatedTest(20)
 void transferencias_concorrentes_preservam_o_saldo_total() throws Exception {
     var a = new Conta("A", new BigDecimal("10000"));
     var b = new Conta("B", new BigDecimal("10000"));
+    int atores = Math.max(16, 2 * Runtime.getRuntime().availableProcessors());
     var largada = new CountDownLatch(1);
-    try (var executor = Executors.newFixedThreadPool(16)) {
+    var executor = Executors.newFixedThreadPool(atores, Thread.ofPlatform().daemon().factory());
+    try {
         var tarefas = new ArrayList<Future<?>>();
-        for (int i = 0; i < 1_000; i++) {
+        for (int i = 0; i < atores; i++) {
             boolean ida = i % 2 == 0;
             tarefas.add(executor.submit(() -> {
                 largada.await();                                   // todas começam juntas
-                servico.transferir(ida ? a : b, ida ? b : a, BigDecimal.ONE);
+                for (int j = 0; j < 100; j++) {
+                    servico.transferir(ida ? a : b, ida ? b : a, BigDecimal.ONE);
+                }
                 return null;
             }));
         }
         largada.countDown();
-        for (var t : tarefas) t.get(10, TimeUnit.SECONDS);         // timeout: um deadlock vira falha, não um teste travado
+        for (var t : tarefas) t.get(10, TimeUnit.SECONDS);         // um deadlock vira TimeoutException
+    } finally {
+        executor.shutdownNow();                                    // não use try-with-resources: ver abaixo
     }
     assertThat(a.saldo().add(b.saldo())).isEqualByComparingTo("20000");
 }
@@ -34,9 +40,11 @@ void transferencias_concorrentes_preservam_o_saldo_total() throws Exception {
 O que torna esse teste útil:
 
 - **Uma invariante** a verificar no fim (o saldo total não muda), em vez de um valor exato que depende da ordem.
-- **Timeout** em cada `get`: um deadlock vira uma falha clara, não um build que nunca termina.
+- **Timeout** em cada `get`: um deadlock vira uma falha clara (`TimeoutException`), não um build que nunca termina.
 - **`get()` em todas as tarefas:** sem isso, exceções dentro das tarefas sumiriam (aula 3.5).
 - **Repetição** (`@RepeatedTest`) e **mais threads que núcleos** aumentam a chance de pegar o problema.
+
+**Por que não `try (var executor = ...)`:** o `close()` do `ExecutorService` faz `shutdown()` e **espera sem prazo** as tarefas terminarem (aula 3.5). Se há deadlock, o `get` estoura o timeout, o bloco termina, e o `close()` fica esperando para sempre as threads presas: o teste trava em vez de falhar. Por isso o `finally` com `shutdownNow()`. Mesmo assim, uma thread presa em `synchronized` **não responde à interrupção**; as threads daemon evitam que ela segure o encerramento da JVM. Uma alternativa é envolver o corpo do teste em `assertTimeoutPreemptively` (JUnit), que também faz o teste falhar ao estourar o prazo; o `shutdownNow()` no `finally` continua necessário.
 
 Um teste desses que passa **não prova** que o código é correto; um que falha prova que não é. Por isso, quando você corrige um bug de concorrência, escreva primeiro um teste que falha com o código antigo.
 
@@ -61,7 +69,7 @@ Injete o `Executor` (nos testes, um que roda na própria thread, como `Runnable:
 
 ## 4. jcstress
 
-O **jcstress** (*Java Concurrency Stress*), ferramenta da equipe do OpenJDK, testa pequenos trechos milhões de vezes em combinações de threads e informa quais resultados apareceram e quais são aceitáveis. É a forma de verificar código de baixo nível que depende do Java Memory Model (flags, publicação de objetos, contadores sem lock), onde um teste de estresse comum raramente reproduz o problema.
+O **jcstress** (*Java Concurrency Stress*), ferramenta da equipe do OpenJDK, roda em projeto próprio (o jeito mais simples é o archetype Maven `jcstress-java-test-archetype`), e a execução leva alguns minutos. Ele testa pequenos trechos milhões de vezes em combinações de threads e informa quais resultados apareceram e quais são aceitáveis. É a forma de verificar código de baixo nível que depende do Java Memory Model (flags, publicação de objetos, contadores sem lock), onde um teste de estresse comum raramente reproduz o problema.
 
 ```java
 @JCStressTest
@@ -84,7 +92,7 @@ O **Lincheck**, da JetBrains (usável a partir de Java), verifica se uma estrutu
 
 Para o código de aplicação (serviços Spring, consumidores Kafka, jobs agendados), as técnicas 1 a 3 cobrem quase tudo. jcstress e Lincheck são para quem escreve estruturas concorrentes próprias ou bibliotecas. E lembre que a melhor forma de ter menos bugs de concorrência para testar é ter menos estado compartilhado: imutabilidade, confinamento a uma thread e delegação ao banco.
 
-**Exercício:** escreva o teste de estresse acima contra uma `Conta` sem sincronização e veja-o falhar (ou travar, com o timeout acusando o deadlock da aula 3.9); corrija e confirme que passa em 50 repetições. Depois escreva o teste com jcstress para o contador e rode-o com `int`, `volatile int` e `AtomicInteger`, comparando os resultados.
+**Exercício:** escreva o teste de estresse acima contra uma `Conta` sem sincronização e veja-o falhar (o saldo total muda); depois troque por uma versão com travas em ordem inversa e veja o `TimeoutException` acusar o deadlock da aula 3.9; corrija e confirme que passa em 50 repetições. Depois escreva o teste com jcstress para o contador e rode-o com `int`, `volatile int` e `AtomicInteger`, comparando os resultados.
 
 - [ ] Sei escrever testes de estresse com largada simultânea, invariante e timeout
 - [ ] Uso Awaitility em vez de `Thread.sleep` em testes assíncronos
@@ -96,6 +104,8 @@ Para o código de aplicação (serviços Spring, consumidores Kafka, jobs agenda
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-16 — Stress tests for the case-opening job](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-16-stress-tests-for-the-case-opening-job.md)
+
+**Versões verificadas em nov/2026:** Java 25, JUnit 6.1, Awaitility 4.3, jcstress 0.16, Lincheck 3.7
 
 ---
 

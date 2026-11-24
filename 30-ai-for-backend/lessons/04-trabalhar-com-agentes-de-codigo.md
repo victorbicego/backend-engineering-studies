@@ -10,7 +10,7 @@ Um fluxo que funciona:
 4. **Revisão do diff completo**, como o pull request de um colega: lógica, concorrência, transações, segurança, nomes, código desnecessário. Peça explicações do que não entender.
 5. **Commits pequenos**, um por passo, para poder voltar atrás.
 
-Onde rendem mais: migrações mecânicas (de `RestTemplate` para `RestClient`, de `javax` para `jakarta`), testes para código existente, atualização de dependências, scripts e ferramentas internas, protótipos, investigação de código desconhecido. Onde exigem mais cuidado: regras de negócio sutis, concorrência, segurança, mudanças de dados em produção.
+Onde costumam render mais (experiência comum, a confirmar nas suas medições): migrações mecânicas (de `RestTemplate` para `RestClient`, de `javax` para `jakarta`), testes para código existente, atualização de dependências, scripts e ferramentas internas, protótipos, investigação de código desconhecido. Onde exigem mais cuidado: regras de negócio sutis, concorrência, segurança, mudanças de dados em produção.
 
 **Segurança ao usar agentes:** rode-os em ambientes isolados (um container ou uma máquina de desenvolvimento), nunca com credenciais de produção; revise os comandos que exigem permissão; e lembre que conteúdo lido pelo agente (um README de uma dependência, uma página web, um ticket) pode conter instruções maliciosas (prompt injection, aula 30.10).
 
@@ -27,12 +27,15 @@ Passo 2: migre um arquivo por commit."
 
 **Quem é responsável pelo código do agente?** Você, exatamente como pelo seu próprio código. "O agente escreveu" não é uma explicação aceitável num postmortem, e o revisor do pull request deve aplicar o mesmo padrão que aplica a qualquer outra mudança.
 
+**Como saber se ajudou?** Não confie na sensação de velocidade: estudos com desenvolvedores experientes em bases de código conhecidas mostram resultados mistos, e o tempo de revisão e de correção conta. Meça nas suas tarefas (tempo total, incluindo revisão, e defeitos encontrados depois) e compare com fazer sem o agente. Respeite também a política da empresa: use apenas ferramentas aprovadas, com o contrato de dados e as regras de licença e de propriedade intelectual que o jurídico definiu para o código enviado e o gerado.
+
 **Exercício:** escolha uma tarefa mecânica real do seu trabalho ou do projeto integrador e execute-a com um agente aprovado pela empresa, seguindo os cinco passos. Registre o tempo total (incluindo a revisão), os problemas encontrados na revisão e o que você mudaria na instrução da próxima vez.
 
 - [ ] Dou tarefas pequenas, com plano aprovado e critério de pronto
 - [ ] Reviso o diff completo de um agente como um pull request
 - [ ] Rodo agentes em ambiente isolado, sem credenciais de produção
 - [ ] Assumo a responsabilidade pelo código produzido por agentes
+- [ ] Meço se o agente realmente ajudou e sigo a política da empresa sobre ferramentas e licenças
 
 ---
 

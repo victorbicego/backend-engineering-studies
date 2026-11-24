@@ -12,22 +12,38 @@ APIs externas (provedores de pagamento, de SMS, bancos, birôs de crédito, parc
 - **Ambiente de testes e contratos:** use o sandbox do parceiro e grave respostas reais (WireMock) para testes automatizados.
 
 ```java
-enum StatusCobrancaExterna { CONFIRMADA, RECUSADA, PENDENTE_CONFIRMACAO }
+enum StatusCobrancaExterna { CONFIRMADA, RECUSADA, NAO_ENVIADA, PENDENTE_CONFIRMACAO }
 
 StatusCobrancaExterna cobrar(Cobranca c) {
     try {
         var resposta = provedor.cobrar(c.referencia(), c.valor());      // referência = nossa chave de idempotência
         return traduzir(resposta.codigo());                             // ACL: códigos do provedor -> nosso modelo
-    } catch (TimeoutException | ConnectException e) {
+    } catch (HttpServerErrorException e) {                              // 500/502/503/504: o provedor pode ter processado
         agendarVerificacao(c.referencia(), Duration.ofMinutes(2));      // consultar o status depois
+        return StatusCobrancaExterna.PENDENTE_CONFIRMACAO;
+    } catch (ResourceAccessException e) {                               // RestClient embrulha a falha de rede (IOException)
+        if (e.getCause() instanceof ConnectException) {                 // conexão recusada: nem chegou ao provedor
+            return StatusCobrancaExterna.NAO_ENVIADA;                   // seguro tentar de novo
+        }
+        agendarVerificacao(c.referencia(), Duration.ofMinutes(2));      // timeout de leitura ou conexão cortada: estado desconhecido
         return StatusCobrancaExterna.PENDENTE_CONFIRMACAO;
     }
 }
 ```
 
+Esse código não deve rodar dentro de uma transação de banco aberta. A chamada pode levar segundos, e durante esse tempo você seguraria uma conexão do pool (e possivelmente locks); além disso, o rollback do banco não desfaz uma cobrança que o provedor já fez. O padrão seguro: grave a intenção ("cobrança pendente") e faça o commit, chame o provedor **fora** da transação, e grave o resultado em outra transação. Para garantir que a intenção registrada sempre vire uma chamada, mesmo que a aplicação caia no meio, use o padrão Outbox (aula 9.5); para fluxos de várias etapas com compensação, sagas (aula 9.9).
+
 ## Os detalhes que mais importam
 
-**Por que o timeout e a conexão recusada não são iguais?** Repare que o código trata os dois igual, por simplicidade. Mas uma conexão recusada (`ConnectException`) significa que a requisição nem chegou ao provedor: é seguro considerar que não houve cobrança e tentar de novo. Um timeout de **leitura** significa que a requisição chegou e pode ter sido processada: o estado é realmente desconhecido. Separar os dois casos reduz o número de cobranças pendentes de verificação.
+**Por que o timeout e a conexão recusada não são iguais?** Toda falha cai em uma de três classes, e o código acima as separa:
+
+| Classe | Exemplos | O que fazer |
+| --- | --- | --- |
+| **Não chegou** | conexão recusada, falha de DNS, timeout de **conexão** | Seguro tentar de novo |
+| **Pode ter chegado** | timeout de **leitura**, conexão cortada depois do envio, 500/502/503/504 do provedor ou do gateway dele | Estado desconhecido: marcar como pendente e consultar |
+| **Chegou e foi respondida** | 2xx, 4xx definitivos (recusada, dados inválidos); 429 (limite: não processou, respeite o `Retry-After`) | Traduzir o resultado |
+
+Um 5xx não prova que a cobrança falhou: o provedor pode ter processado e quebrado ao responder, ou o gateway na frente dele pode ter dado timeout depois de repassar. Já o timeout de leitura só acontece depois que a conexão abriu e a requisição foi enviada, então o provedor pode ter processado. Separar as classes reduz o número de cobranças pendentes de verificação. Mesmo no caso "seguro", repita sempre com a mesma referência idempotente.
 
 **A anti-corruption layer na prática.** Uma interface do seu domínio (`ProvedorPagamento`, com métodos e tipos seus) e uma implementação por provedor, que converte os tipos e os códigos dele. Os códigos de erro do provedor viram um conjunto pequeno de resultados que o seu domínio entende (confirmada, recusada por saldo, recusada por fraude, pendente), e os detalhes originais vão para o log, para investigação. Assim, a regra "cobrança recusada por saldo pode ser tentada de novo em 3 dias" não depende de saber que o provedor X usa o código `51`.
 
@@ -44,7 +60,8 @@ StatusCobrancaExterna cobrar(Cobranca c) {
 - [ ] Sei tratar o estado desconhecido após um timeout
 - [ ] Sei isolar o modelo do parceiro com uma anti-corruption layer
 - [ ] Sei desenhar um processo de conciliação
-- [ ] Sei a diferença entre conexão recusada e timeout de leitura
+- [ ] Sei a diferença entre conexão recusada e timeout de leitura, e que um 5xx do provedor também deixa o estado desconhecido
+- [ ] Sei por que não chamar o provedor dentro de uma transação de banco
 - [ ] Sei respeitar o limite do parceiro com várias instâncias da aplicação
 
 ## Tickets do projeto depois desta aula
@@ -53,6 +70,8 @@ Com esta aula concluída, implemente no [debt-collection-platform](https://githu
 
 - [P2-08 — Extract the `payments` service](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-08-extract-the-payments-service.md)
 - [P2-09 — Online payments through a fake payment provider](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-09-online-payments-through-a-fake-payment-provider.md)
+
+**Versões verificadas em nov/2026:** Spring Boot 4.1 (`RestClient`), Java 25
 
 ---
 

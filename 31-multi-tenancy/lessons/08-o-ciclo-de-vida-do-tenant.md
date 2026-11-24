@@ -5,7 +5,8 @@ Com dezenas ou centenas de clientes, criar, mudar e encerrar tenants à mão vir
 - **Onboarding:** criar o registro do tenant; o banco ou schema, se for o caso (com IaC ou migrações, tópicos 16 e 7); usuários e papéis no servidor de autorização (com a claim de tenant, aula 31.3); configuração inicial; integrações; e verificação automática de que tudo funciona. Um processo idempotente, que pode ser repetido sem efeito duplicado se falhar no meio (uma saga, tópico 9).
 - **Mudança de camada:** mover um tenant que cresceu da tabela compartilhada para um banco dedicado. É uma migração de dados como as do tópico 22: copiar, sincronizar, conciliar, trocar o roteamento, com plano de volta.
 - **Exportação:** clientes pedem os seus dados (por contrato, ao sair, ou por exigência de auditoria) num formato combinado.
-- **Offboarding e exclusão:** ao fim do contrato, apagar todos os dados do tenant, em **todas** as cópias (tópico 13): banco, réplicas, caches, índices de busca, data warehouse, arquivos no S3, filas e backups, respeitando os prazos legais de retenção. Com tabela compartilhada, isso é um `DELETE` cuidadoso em muitas tabelas; com banco dedicado, é desligar o banco. Para backups e eventos imutáveis, o **crypto-shredding** (uma chave de criptografia por tenant, apagada no fim) resolve o que não dá para apagar fisicamente.
+- **Estados intermediários:** entre "ativo" e "excluído" existem estados como **suspenso** (inadimplência do próprio credor: bloqueia o acesso, mantém os dados), **somente leitura** e **período de carência** pós-contrato (para exportar dados e desfazer um engano antes da exclusão definitiva). Modele o ciclo de vida do tenant como uma máquina de estados explícita, e não como um booleano `ativo`.
+- **Offboarding e exclusão:** ao fim do contrato, apagar todos os dados do tenant, em **todas** as cópias (tópico 13): banco, réplicas, caches, índices de busca, data warehouse, arquivos no S3, filas e backups, respeitando os prazos legais de retenção (obrigações contábeis e fiscais podem exigir guardar parte dos dados mesmo depois do pedido de exclusão: confirme os prazos com o jurídico). Com tabela compartilhada, isso é um `DELETE` cuidadoso em muitas tabelas, em lotes pequenos, na ordem das chaves estrangeiras (filhos antes dos pais), para não segurar bloqueios nem inflar o WAL; com banco dedicado, é desligar o banco. Para backups e eventos imutáveis, o **crypto-shredding** (uma chave de criptografia por tenant, apagada no fim) resolve o que não dá para apagar fisicamente. Ele tem custo: gestão de chaves por tenant num KMS, rotação, e uma janela de espera na exclusão da chave (na AWS KMS, de 7 a 30 dias).
 - **Backup e restauração por tenant:** "o credor X apagou dados por engano, restaure só os dele" é trivial com banco dedicado e trabalhoso com tabela compartilhada (restaurar o banco inteiro numa instância separada e copiar as linhas do tenant, tópico 7). Esse requisito influencia a escolha do modelo de isolamento.
 
 ```java
@@ -39,6 +40,7 @@ void executarOnboarding(NovoTenant pedido) {
 - [ ] Sei mover um tenant entre camadas com segurança
 - [ ] Sei apagar todos os dados de um tenant, incluindo backups com crypto-shredding
 - [ ] Sei por que o onboarding de tenants deve ser idempotente
+- [ ] Modelo o ciclo de vida do tenant com estados (suspenso, carência, excluído)
 
 ## Tickets do projeto depois desta aula
 

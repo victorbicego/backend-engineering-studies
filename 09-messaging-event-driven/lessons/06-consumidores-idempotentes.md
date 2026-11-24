@@ -22,7 +22,7 @@ CREATE TABLE evento_processado (
 ```
 
 ```java
-@KafkaListener(topics = "eventos-pagamento", groupId = "faturas")
+@KafkaListener(topics = "pagamento.eventos", groupId = "faturas")
 @Transactional
 public void on(PagamentoRegistrado e) {
     int inseridos = jdbc.sql("INSERT INTO evento_processado (evento_id) VALUES (?) ON CONFLICT DO NOTHING")
@@ -38,8 +38,8 @@ Repare que, com a marcação e o efeito na mesma transação, a ordem dentro del
 
 Detalhes práticos:
 
-- **Por consumidor:** se dois serviços (ou dois grupos de consumidores) usam o mesmo banco, a chave da tabela precisa incluir o consumidor (`(consumidor, evento_id)`); senão um marca o evento e o outro o ignora.
-- **Limpeza:** a tabela cresce sem parar. Apague registros mais antigos que a janela em que uma duplicata ainda pode chegar (alguns dias acima da retenção do tópico, se reprocessamentos forem possíveis).
+- **Por consumidor:** se o mesmo serviço tem dois listeners (dois grupos de consumidores, como `faturas` e `contabilidade`) lendo o mesmo evento e usando a mesma tabela, a chave precisa incluir o consumidor (`(consumidor, evento_id)`); senão um marca o evento e o outro o ignora. (Dois serviços compartilhando o mesmo banco seria um antipadrão: cada serviço tem a sua própria tabela, no seu próprio banco.)
+- **Limpeza:** a tabela cresce sem parar. Apague registros mais antigos que a janela em que uma duplicata ainda pode chegar (alguns dias acima da retenção do tópico, se reprocessamentos forem possíveis). O risco: se uma mensagem do DLT (aula 9.7) é reprocessada depois dessa janela, o ID já foi apagado e a duplicata passa. Para esses casos, a versão por entidade (técnica 3) continua protegendo.
 - **Sem banco?** Se o efeito não é no banco, a técnica não se aplica diretamente; veja os efeitos externos abaixo.
 
 ## 3. Versão por entidade

@@ -5,7 +5,7 @@ O projeto integra todas as aulas num módulo do projeto integrador. Ele é tamb�
 **Funcionalidades:**
 
 1. **Classificação de mensagens recebidas** (aula 30.5): assíncrona, por fila; prioriza a fila dos operadores; baixa confiança vai para revisão.
-2. **Resumo do histórico do devedor** para o operador antes de uma ligação: dados pseudonimizados, com links para os registros originais.
+2. **Resumo do histórico do devedor** para o operador antes de uma ligação (aula 30.11, encadeamento com uma etapa de verificação): dados pseudonimizados, com links para os registros originais.
 3. **Perguntas sobre políticas dos credores** com RAG (aula 30.7), com citação das fontes e filtro pelo credor da dívida.
 4. **Sugestão de proposta de acordo** com tool calling (aula 30.6): o modelo consulta e simula; o operador revisa e confirma.
 
@@ -23,7 +23,7 @@ Arquitetura:    um ADR (tópico 24) para cada decisão importante: fornecedor, m
 
 **Entregáveis:** o código com testes; os conjuntos de avaliação e os resultados; os ADRs; o painel de custo e qualidade; e um artigo técnico (tópico 26) contando as decisões e o que você aprendeu, especialmente o que não funcionou na primeira tentativa.
 
-**Por que implementar em etapas?** Porque cada funcionalidade tem riscos diferentes, e medir uma de cada vez mostra o que realmente funciona. Comece pela de menor risco e maior valor (por exemplo, o resumo do histórico, que o operador lê e confere), e só avance para as que sugerem ações depois de ter avaliação, métricas e feedback dos operadores funcionando. Em todas, o operador continua sendo quem decide e quem responde pela decisão.
+**Por que implementar em etapas?** Porque cada funcionalidade tem riscos diferentes, e medir uma de cada vez mostra o que realmente funciona. Comece pelas de menor risco, e só avance para as que sugerem ações depois de ter avaliação, métricas e feedback dos operadores funcionando. A ordem da lista acima (e dos tickets do tópico) segue esse princípio: a **classificação** vem primeiro porque é a mais fácil de avaliar (cada mensagem tem uma resposta certa, e um erro só muda a prioridade na fila) e cria a base de avaliação e de métricas que as outras reutilizam; o **resumo**, que o operador lê e confere, vem logo depois; e a **sugestão de acordo**, que propõe uma ação, fica por último. Em todas, o operador continua sendo quem decide e quem responde pela decisão.
 
 **Exercício:** implemente as quatro funcionalidades em etapas, uma por vez, cada uma com a sua avaliação antes de passar para a próxima. Ao final, faça uma apresentação de 15 minutos do projeto (aula 26.10) como se fosse para a liderança de engenharia da sua empresa.
 

@@ -18,9 +18,11 @@ Definir o tamanho certo de um serviço é uma das decisões mais difíceis. O li
 - **Dados compartilhados** que as duas partes leem e escrevem.
 - **Código compartilhado** que muda junto.
 
+A **carga cognitiva** do time (aula 20.9) atravessa as duas listas: um serviço maior do que o time consegue entender e operar é motivo para separar, e muitos serviços minúsculos nas costas de um time pequeno são motivo para juntar.
+
 A pergunta prática para cada fronteira proposta: **se separar, quantas chamadas de rede, quanta coordenação de deploy e quanta consistência eventual isso cria? E o que se ganha em troca?** Se duas partes sempre mudam juntas e são implantadas juntas, provavelmente são um só serviço, mesmo que pareçam conceitualmente diferentes.
 
-**Granular demais ou de menos?** Serviços grandes demais voltam a ter os problemas do monólito sem fronteiras: vários times no mesmo código, deploys disputados. Serviços pequenos demais ("nanosserviços") multiplicam chamadas de rede, deploys coordenados e consistência eventual para resolver problemas que uma chamada de método resolveria. Na dúvida, comece maior (com módulos internos bem separados, aula 20.5): juntar serviços que deveriam ser um só é bem mais difícil que extrair um módulo bem delimitado.
+**Granular demais ou de menos?** Serviços grandes demais voltam a ter os problemas do monólito sem fronteiras: vários times no mesmo código, deploys disputados. Serviços pequenos demais ("nanosserviços") multiplicam chamadas de rede, deploys coordenados e consistência eventual para resolver problemas que uma chamada de método resolveria. Na dúvida, comece maior (com módulos internos bem separados, aula 20.5): juntar serviços que deveriam ser um só é bem mais difícil que extrair um módulo bem delimitado. Entre o monólito e os microsserviços existe um meio-termo maduro, a **service-based architecture** (Mark Richards): poucos serviços de **granularidade grossa** (em geral de 4 a 12, orientação do autor), implantados separadamente, muitas vezes ainda com um banco compartilhado, cada um com módulos internos bem separados. Para muitos times, é a resposta certa a "nem monólito, nem microsserviços".
 
 ```text
 Candidato: separar "cálculo de encargos" de "acordos"?
@@ -36,6 +38,7 @@ Candidato: separar "cálculo de encargos" de "acordos"?
 - [ ] Sei usar as forças de separação e de junção para decidir
 - [ ] Sei reconhecer serviços que deveriam ser um só
 - [ ] Sei por que, na dúvida, começar com serviços maiores e módulos bem separados
+- [ ] Sei apresentar a service-based architecture como alternativa intermediária e considerar a carga cognitiva do time
 
 ## Tickets do projeto depois desta aula
 

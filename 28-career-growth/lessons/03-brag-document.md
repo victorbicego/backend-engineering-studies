@@ -24,7 +24,7 @@ Cada item com **evidência**: o link para o pull request, o documento, o dashboa
 - Mentoria quinzenal com o Lucas (tema: system design).
 ```
 
-**Isso não é vaidade?** Não. É memória organizada, e é justo com você mesmo: na avaliação, a lembrança de todo mundo (inclusive a sua) favorece as últimas semanas e o trabalho mais visível. O trabalho de destravar outras pessoas, prevenir incidentes e melhorar processos some se não for registrado, e é justamente o que mais pesa nos níveis sênior e staff (aula 25.9).
+**Isso não é vaidade?** Não. É memória organizada, e é justo com você mesmo: na avaliação, a lembrança de todo mundo (inclusive a sua) favorece as últimas semanas e o trabalho mais visível. O trabalho de destravar outras pessoas, prevenir incidentes e melhorar processos some se não for registrado, e é o tipo de trabalho que mais pesa nos níveis sênior e staff, desde que seja visível e combinado com o gestor (aula 25.9).
 
 **Cuidado com o que registrar:** como o documento pode ser compartilhado e usado em entrevistas fora da empresa, mantenha só o que pode ser dito (nada de dados de clientes, segredos ou detalhes de segurança).
 

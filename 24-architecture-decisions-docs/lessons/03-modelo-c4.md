@@ -16,7 +16,7 @@ Regras que tornam os diagramas úteis:
 - Uma **legenda** explicando cores e formas.
 - Um título e o escopo do diagrama.
 
-**Diagramas como código** (Structurizr DSL, PlantUML com a biblioteca C4, Mermaid) ficam no repositório, são revisados em pull request como o código, mostram diferenças no histórico, e por isso tendem a continuar atualizados. Com o Structurizr, um único modelo gera todos os níveis de diagrama.
+**Diagramas como código** (Structurizr DSL, PlantUML com a biblioteca C4, Mermaid) ficam no repositório, são revisados em pull request como o código, mostram diferenças no histórico, e por isso tendem a continuar atualizados. Com o Structurizr, um único modelo gera todos os níveis de diagrama. O Mermaid tem sintaxe de C4 compatível com a do PlantUML, mas com estilo fixo e recursos mais limitados que o Structurizr (confira a documentação da versão que você usa); serve para diagramas simples dentro do próprio Markdown.
 
 **Por que níveis de zoom?** Porque cada público precisa de um nível diferente, e misturá-los num único diagrama não serve a ninguém. A pessoa de negócio quer saber com quais sistemas a plataforma conversa; o desenvolvedor novo quer saber quais serviços e bancos existem e como se falam; quem trabalha num serviço quer ver os módulos dele. Um diagrama com tudo isso junto tem cinquenta caixas e ninguém consegue lê-lo.
 
@@ -41,11 +41,26 @@ workspace {
     acordos -> provedor "Registra mandatos" "HTTPS"
   }
   views {
-    systemContext cobranca { include * }
-    container cobranca { include * }
+    systemContext cobranca "Contexto" "Plataforma de cobrança e seus vizinhos" {
+      include *
+      autoLayout
+    }
+    container cobranca "Containers" "Aplicações e armazenamentos da plataforma" {
+      include *
+      autoLayout
+    }
+    styles {
+      element "Externo"  { background #999999 }
+      element "Database" { shape Cylinder }
+      element "Queue"    { shape Pipe }
+    }
   }
 }
 ```
+
+Sem o bloco `styles`, as tags (`"Externo"`, `"Database"`, `"Queue"`) não mudam nada visualmente; é ele que faz o banco virar cilindro e o sistema externo ficar cinza, e o Structurizr gera a legenda a partir dessas tags. O título e a descrição de cada view (os dois textos entre aspas) cobrem a regra de título e escopo.
+
+> **"Container" do C4 não é container Docker/Kubernetes.** No C4, container é qualquer aplicação ou armazenamento que precisa estar rodando para o sistema funcionar (um serviço, um front-end, um banco, uma fila). Um container do C4 pode rodar em vários containers Docker, ou em nenhum. Em entrevista, deixe essa distinção explícita.
 
 **Exercício:** desenhe os níveis 1 e 2 do C4 do sistema em que você trabalha usando Structurizr DSL ou Mermaid, versionados no repositório. Mostre os diagramas a alguém de outro time e veja se a pessoa entende o sistema sem explicações adicionais.
 
@@ -53,6 +68,7 @@ workspace {
 - [ ] Sei as regras que tornam um diagrama útil
 - [ ] Mantenho diagramas como código no repositório
 - [ ] Sei escolher o nível do C4 de acordo com o público
+- [ ] Sei que "container" no C4 não é container Docker
 
 ## Tickets do projeto depois desta aula
 

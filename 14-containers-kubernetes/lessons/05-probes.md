@@ -24,14 +24,22 @@ startupProbe:
 livenessProbe:
   httpGet: { path: /actuator/health/liveness, port: 8081 }
   periodSeconds: 10
+  timeoutSeconds: 3             # o padrão é 1 s
   failureThreshold: 3
 readinessProbe:
   httpGet: { path: /actuator/health/readiness, port: 8081 }
   periodSeconds: 5
+  timeoutSeconds: 3
   failureThreshold: 2
 ```
 
-No Spring Boot, com `management.endpoint.health.probes.enabled=true`, os grupos `liveness` e `readiness` refletem o estado da aplicação, e você escolhe quais indicadores entram em cada grupo (tópico 6).
+A porta 8081 é a porta de gerenciamento do Actuator, separada da porta da API (`management.server.port=8081` no `application.yml`), para que os endpoints de saúde não fiquem expostos pelo mesmo caminho do tráfego público. Ela precisa ser a mesma que o health check do balanceador usa (por exemplo, o ALB, aula 15.8) e a que o `containerPort` expõe.
+
+O campo **`timeoutSeconds`** (padrão: 1 s) é o tempo que o kubelet espera a resposta: se passar disso, a probe conta como falha. É a causa mais comum de reinício, depois do banco na liveness: uma pausa de GC ou um pico de CPU maior que 1 s faz a liveness falhar `failureThreshold` vezes seguidas, e o container reiniciado é justamente o que estava só ocupado. Use 2 a 3 s e acompanhe as pausas de GC.
+
+Além de `httpGet`, as probes podem ser `tcpSocket` (a porta aceita conexão), `grpc` (protocolo de health do gRPC, GA desde o Kubernetes 1.27) e `exec` (roda um comando no container). Para uma API HTTP com Actuator, o `httpGet` é o mais informativo.
+
+No Spring Boot, com `management.endpoint.health.probes.enabled=true`, os grupos `liveness` e `readiness` refletem o estado da aplicação, e você escolhe quais indicadores entram em cada grupo (aula 6.8). Com o `server.shutdown=graceful`, no início do desligamento a readiness passa a `REFUSING_TRAFFIC` e começa a falhar, mantendo a liveness `CORRECT`: o Pod sai do balanceamento sem ser reiniciado (relação direta com o `preStop` da aula 14.6).
 
 **O que a liveness deve detectar, então?** Situações em que só reiniciar resolve: um deadlock que travou todas as threads, um estado interno corrompido. Na prática, o endpoint de liveness do Actuator responde se a aplicação está viva e se o seu estado interno é `CORRECT`. Ela deve ser barata e não pode demorar: uma liveness lenta sob carga pode reiniciar Pods que só estavam ocupados.
 
@@ -39,7 +47,8 @@ No Spring Boot, com `management.endpoint.health.probes.enabled=true`, os grupos 
 
 - [ ] Sei o que cada probe deve verificar e o que acontece quando falha
 - [ ] Sei por que a liveness não deve depender do banco
-- [ ] Sei configurar as probes com o Actuator
+- [ ] Sei configurar as probes com o Actuator, na porta de gerenciamento, e por que ajustar `timeoutSeconds`
+- [ ] Conheço os tipos de probe (HTTP, TCP, gRPC, exec) e a relação entre readiness e desligamento
 - [ ] Incluo na readiness só o que torna aquele Pod específico incapaz de atender
 
 ## Tickets do projeto depois desta aula
@@ -47,6 +56,8 @@ No Spring Boot, com `management.endpoint.health.probes.enabled=true`, os grupos 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P3-04 — Correct liveness, readiness and startup probes](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P3-04-correct-liveness-readiness-and-startup-probes.md)
+
+**Versões verificadas em nov/2026:** Kubernetes 1.35 a 1.37 (probes gRPC estáveis desde a 1.27), Spring Boot 4.1
 
 ---
 

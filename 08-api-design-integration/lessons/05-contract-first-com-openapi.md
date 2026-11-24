@@ -21,15 +21,43 @@ paths:
     post:
       operationId: criarAcordo
       parameters:
-        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 255 } }
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/NovoAcordo' } } }
       responses:
         '201': { description: Acordo criado, content: { application/json: { schema: { $ref: '#/components/schemas/Acordo' } } } }
-        '422': { description: Regra de negócio violada, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+        '400': { $ref: '#/components/responses/RequisicaoInvalida' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/RegraDeNegocio' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
 components:
+  responses:                       # erros padronizados, reutilizados por todas as operações
+    RequisicaoInvalida: { description: Requisição inválida, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+    NaoAutenticado:     { description: Não autenticado, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+    Conflito:           { description: Conflito com o estado atual, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+    RegraDeNegocio:     { description: Regra de negócio violada, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+    LimiteExcedido:     { description: Limite de taxa atingido, headers: { Retry-After: { schema: { type: integer } } }, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
   schemas:
+    Problema:                      # RFC 9457 (aula 8.1)
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+      additionalProperties: true   # extensões como valorMinimo e errors[]
+    Acordo:
+      type: object
+      required: [id, dividaId, parcelas, status]
+      properties:
+        id: { type: string, format: uuid }
+        dividaId: { type: string, format: uuid }
+        parcelas: { type: integer }
+        status: { type: string, enum: [ATIVO, QUEBRADO, CANCELADO, QUITADO] }
     NovoAcordo:
       type: object
       required: [dividaId, parcelas]
@@ -38,7 +66,9 @@ components:
         parcelas: { type: integer, minimum: 1, maximum: 24 }
 ```
 
-O `operationId` vira o nome do método gerado; escolha nomes estáveis e claros. Documente **todos** os erros que a operação pode devolver, não só o caminho feliz: são os erros que mais geram perguntas dos consumidores. E inclua exemplos (`examples`) nas requisições e respostas, que aparecem na documentação e servem para mocks.
+O `operationId` vira o nome do método gerado; escolha nomes estáveis e claros. Documente **todos** os erros que a operação pode devolver, não só o caminho feliz: são os erros que mais geram perguntas dos consumidores. Por isso o exemplo define os erros uma vez em `components/responses` (todos com o schema `Problema`, o formato da aula 8.1) e cada operação só os referencia; numa atualização com `If-Match` (aula 8.4), acrescente também 412 e 428. E inclua exemplos (`examples`) nas requisições e respostas, que aparecem na documentação e servem para mocks.
+
+Sobre a versão da especificação: a `3.1.0` é a mais bem suportada pelas ferramentas hoje. A OpenAPI **3.2.0** (publicada em 23/09/2025, compatível com a 3.1) é a mais recente e traz, entre outras coisas, tags hierárquicas, o método `QUERY` (buscas complexas com corpo, sem abusar de `POST`), `in: querystring` e suporte a respostas em streaming. Antes de migrar, confirme que o springdoc, o openapi-generator, o Spectral e o oasdiff do seu projeto já a suportam e que o plugin gerador funciona com a sua pilha (Spring Boot 4 usa Jackson 3).
 
 ## Gerando código
 
@@ -74,6 +104,8 @@ Com esta aula concluída, implemente no [debt-collection-platform](https://githu
 
 - [P2-04 — Payment plan API designed contract-first](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-04-payment-plan-api-designed-contract-first.md)
 - [P2-05 — Payment plans](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-05-payment-plans.md)
+
+**Versões verificadas em nov/2026:** OpenAPI 3.1 (a mais suportada) e 3.2.0 (a mais recente, set/2025), Spring Boot 4.1 (Jackson 3)
 
 ---
 

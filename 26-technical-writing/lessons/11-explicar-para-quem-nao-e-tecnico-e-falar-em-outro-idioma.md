@@ -24,7 +24,31 @@ a funcionalidade de descontos atrasa uma semana. Recomendo fazer agora, antes do
 
 **Explicar de forma simples não é simplificar demais?** O objetivo não é esconder a complexidade, é mostrar só a parte que importa para a decisão daquela pessoa. Se ela precisar de mais detalhes, vai perguntar. O que não pode acontecer é omitir um risco relevante para deixar a explicação mais limpa: riscos e custos sempre entram, em linguagem do negócio.
 
-**Falar em inglês e em alemão.** Em Berlim e em Zurique, você provavelmente vai fazer entrevistas em inglês e trabalhar com reuniões nas duas línguas. Algumas práticas:
+**Resumo executivo de uma página.** É o texto que a liderança mais pede de um staff: uma página que se lê em dois minutos e permite decidir. Estrutura: a **recomendação ou decisão pedida** na primeira linha; o **problema e o impacto** em números; as **opções** com custo, prazo e risco; a **recomendação** com o motivo; e o **próximo passo** com prazo. Detalhes técnicos ficam em anexo.
+
+```text
+Resumo executivo: migração do cálculo de encargos
+Decisão pedida: aprovar 6 semanas de 2 pessoas para refatorar o cálculo de encargos, até sexta.
+Problema: funcionalidades nessa área levam 18 dias, contra 9 nas demais; 4 incidentes no semestre.
+Opções: (A) refatorar agora: 6 semanas, adia descontos em 1 semana; (B) adiar um trimestre: sem custo
+        agora, mas 3 iniciativas do roadmap ficam mais lentas e o risco de incidentes continua.
+Recomendação: A, porque destrava 3 iniciativas e reduz incidentes.
+Próximo passo: com a aprovação, começamos na segunda; primeira entrega em 2 semanas.
+Anexo: design doc [link]
+```
+
+**Comunicar um incidente a um credor** (cliente, auditor ou regulador) segue a lógica do BLUF, mas com mais cuidado: fatos confirmados, sem especular sobre a causa nem culpar terceiros, com o próximo horário de atualização. Prazos e conteúdo de notificações formais dependem do contrato e da regulação (aula 26.6): quem aprova o texto é o compliance ou o jurídico.
+
+```text
+Assunto: Incidente no processamento de pagamentos — 14/10, 14h20 a 15h05 (atualização 1)
+Entre 14h20 e 15h05 (CET), cerca de 1.200 pagamentos de devedores da sua carteira foram registrados
+com atraso. Nenhum pagamento foi perdido ou cobrado em duplicidade, e nenhum dado pessoal foi exposto
+(até agora, com base na análise em andamento). O serviço voltou ao normal às 15h05. Estamos
+reprocessando os registros atrasados, previsto até 17h00. Próxima atualização: hoje às 17h00.
+Um relatório com a análise da causa será enviado em até 5 dias úteis. Contato: [nome, telefone].
+```
+
+**Falar em inglês e em alemão.** Em Berlim você provavelmente vai fazer entrevistas em inglês e trabalhar com reuniões nas duas línguas; se estiver de olho em vagas na Suíça (por exemplo, em Zurique), vale somar o alemão padrão e, no dia a dia, o suíço-alemão. Algumas práticas:
 
 - **Prepare as frases-chave** das situações que se repetem: apresentar-se em 1 minuto, explicar o seu sistema atual em 2 minutos, discordar com educação, pedir um momento para pensar ("let me think about that for a second", "lassen Sie mich kurz nachdenken"), pedir para repetir.
 - **Pratique em voz alta** as histórias STAR (tópico 28) e as explicações de system design (tópico 23) nas duas línguas, gravando-se.
@@ -32,12 +56,14 @@ a funcionalidade de descontos atrasa uma semana. Recomendo fazer agora, antes do
 - **Sotaque não é problema**; clareza e estrutura são o que conta. Em entrevistas, o entrevistador avalia o seu raciocínio, não a sua pronúncia.
 - **Na Suíça de língua alemã**, o dia a dia falado é em suíço-alemão, mas no trabalho as pessoas costumam mudar para o alemão padrão quando necessário. Ouvir podcasts e rádio suíços por algumas semanas antes de entrevistas ajuda a se acostumar.
 
-**Exercício:** escolha uma decisão técnica recente do seu time e explique-a em 2 minutos para alguém que não é técnico (pode ser alguém da família), no formato do exemplo, e peça que a pessoa repita o que entendeu. Depois grave a sua apresentação pessoal de 1 minuto e a explicação do seu sistema atual em 2 minutos, em inglês e em alemão, e assista para ajustar.
+**Exercício:** escolha uma decisão técnica recente do seu time e explique-a em 2 minutos para alguém que não é técnico (pode ser alguém da família), no formato do exemplo, e peça que a pessoa repita o que entendeu. Escreva também o resumo executivo de uma página dessa decisão. Depois grave a sua apresentação pessoal de 1 minuto e a explicação do seu sistema atual em 2 minutos, em inglês e em alemão, e assista para ajustar. a sua apresentação pessoal de 1 minuto e a explicação do seu sistema atual em 2 minutos, em inglês e em alemão, e assista para ajustar.
 
 - [ ] Explico temas técnicos pelo impacto, com opções e uma recomendação
 - [ ] Tenho frases-chave e histórias treinadas em inglês e em alemão
 - [ ] Pratico falar devagar e com estrutura
 - [ ] Simplifico a explicação sem omitir riscos relevantes
+- [ ] Sei escrever um resumo executivo de uma página
+- [ ] Sei estruturar a comunicação de um incidente a um credor (fatos, impacto, próxima atualização)
 
 ## Tickets do projeto depois desta aula
 

@@ -1,6 +1,6 @@
 # 21.2 Linguagem ubíqua
 
-A **linguagem ubíqua** é uma linguagem compartilhada, precisa e usada **em todo lugar**: nas conversas com o negócio, nos documentos, nos tickets, nos nomes de classes, métodos, tabelas, eventos e endpoints. Se o negócio fala "acordo de pagamento" e o código tem `PaymentPlan` numa parte e `Agreement` em outra, cada tradução é uma chance de erro, e cada conversa entre desenvolvedores e negócio exige um dicionário mental.
+A **linguagem ubíqua** é uma linguagem compartilhada, precisa e usada **em todo lugar dentro de um contexto delimitado** (bounded context, aula 21.4): nas conversas com o negócio, nos documentos, nos tickets, nos nomes de classes, métodos, tabelas, eventos e endpoints. Ela não é um dicionário único da empresa inteira: em Evans, cada contexto tem a sua linguagem, e o mesmo termo pode ter outro significado em outro contexto (o "cliente" da cobrança não é o "cliente" do marketing). Se o negócio fala "acordo de pagamento" e o código tem `PaymentPlan` numa parte e `Agreement` em outra, cada tradução é uma chance de erro, e cada conversa entre desenvolvedores e negócio exige um dicionário mental.
 
 ```java
 // Linguagem técnica e genérica: o negócio não reconhece nada disso
@@ -11,8 +11,8 @@ class DebtService {
 
 // Linguagem ubíqua: o especialista do domínio consegue ler e corrigir
 class Acordo {
-    void registrarPagamentoDeParcela(NumeroParcela n, Dinheiro valor, LocalDate data) { ... }
-    void quebrar(MotivoQuebra motivo) { ... }
+    void registrarPagamentoDeParcela(NumeroParcela numero, Dinheiro valor, LocalDate data) { ... }
+    void quebrar(MotivoQuebra motivo, LocalDate data) { ... }
     boolean estaEmAtraso(LocalDate hoje) { ... }
 }
 ```
@@ -21,14 +21,14 @@ class Acordo {
 
 Na prática:
 
-- Mantenha um **glossário vivo**, revisado com o negócio, com a definição precisa de cada termo ("Acordo quebrado: acordo com duas parcelas consecutivas não pagas após 10 dias do vencimento").
+- Mantenha um **glossário vivo por contexto**, revisado com o negócio, com a definição precisa de cada termo ("Acordo quebrado: acordo com duas parcelas consecutivas não pagas após 10 dias do vencimento").
 - Quando o código usa um termo diferente do negócio, **renomeie** o código.
 - Quando o negócio usa **a mesma palavra com dois sentidos** diferentes, isso é um sinal importante de que existem dois contextos (próxima aula).
 - Em empresas alemãs, decida conscientemente se a linguagem do código será em alemão ou em inglês, e mantenha o glossário com as duas versões. Termos jurídicos alemães (Mahnung, Inkasso, Verjährung) às vezes não têm tradução exata, e manter o termo original pode ser mais preciso.
 
-**Exercício:** monte um glossário de 20 termos do seu domínio com a definição precisa de cada um, validado por alguém de negócio. Compare com os nomes usados no código e liste as divergências.
+**Exercício:** monte um glossário de 20 termos de um contexto do seu domínio com a definição precisa de cada um, validado por alguém de negócio. Compare com os nomes usados no código e liste as divergências.
 
-- [ ] Mantenho um glossário do domínio
+- [ ] Mantenho um glossário do domínio por contexto delimitado
 - [ ] Uso os termos do negócio nos nomes do código
 - [ ] Reconheço palavras com dois sentidos como sinal de contextos diferentes
 - [ ] Escrevo testes com nomes que o especialista do domínio consegue validar

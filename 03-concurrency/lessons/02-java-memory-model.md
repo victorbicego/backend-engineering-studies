@@ -8,7 +8,7 @@ O Java Memory Model (JMM) é o contrato que define quando uma escrita feita por 
 - **Locks:** liberar um lock happens-before qualquer aquisição posterior do mesmo lock (vale para `synchronized` e para `Lock`). Por isso, tudo o que uma thread escreveu antes de sair de um `synchronized` é visível para a próxima que entrar no mesmo lock.
 - **`volatile`:** escrever numa variável volatile happens-before qualquer leitura posterior dela. E também tudo o que a thread escreveu **antes** daquela escrita volatile fica visível para quem lê a variável.
 - **Threads:** `Thread.start()` happens-before tudo o que a thread nova faz; tudo o que uma thread fez happens-before o retorno de um `join()` nela.
-- **Campos `final`:** valores atribuídos no construtor são vistos corretamente por qualquer thread que receba o objeto, desde que o `this` não "escape" durante a construção (por exemplo, registrando o objeto como listener dentro do construtor).
+- **Campos `final`:** valores atribuídos no construtor são vistos corretamente por qualquer thread que receba o objeto, desde que o `this` não "escape" durante a construção (por exemplo, registrando o objeto como listener dentro do construtor). A garantia (*freeze*) alcança também os objetos que são acessíveis a partir do campo `final`, como o conteúdo de uma lista `final` preenchida no construtor, mas só o que foi escrito até o fim do construtor. Ela **não** substitui happens-before para o que for alterado depois: uma lista `final` que recebe `add` mais tarde continua precisando de sincronização.
 - **Classes do `java.util.concurrent`:** colocar algo numa `BlockingQueue` happens-before alguém retirar; completar um `Future` happens-before o `get()`; operações das coleções concorrentes têm garantias equivalentes.
 
 A relação é **transitiva**: se A happens-before B e B happens-before C, então A happens-before C. É isso que permite raciocinar sobre cadeias de comunicação entre threads.
@@ -48,6 +48,24 @@ class ConfiguracaoHolder {
 }
 ```
 
+## Formas seguras de publicar um objeto
+
+*Publicar* é tornar um objeto visível a outras threads (guardá-lo num campo compartilhado, passá-lo a uma fila). Estas são as formas que garantem que a outra thread veja o objeto **completo**:
+
+| Forma | Por que é segura |
+| --- | --- |
+| Inicializador estático (`static final X = ...`, holder estático) | A JVM garante que a inicialização da classe acontece uma vez, antes de qualquer uso |
+| Campo `final` com construtor sem escape do `this` | O *freeze* do `final` (veja acima) |
+| Campo `volatile` ou `AtomicReference` | A escrita volatile happens-before a leitura |
+| Campo lido e escrito sempre sob o mesmo lock | Liberar happens-before adquirir |
+| Coleção concorrente, `BlockingQueue`, `Future` | As garantias de happens-before do `java.util.concurrent` |
+
+Fora dessa lista, publicar um objeto mutável com uma atribuição simples a um campo comum é publicação insegura (aula 3.1).
+
+## VarHandle (só o conceito)
+
+`VarHandle` (Java 9) é a API que dá acesso a variáveis com **modos de memória** explícitos; várias classes do JDK (`AtomicReference`, `CompletableFuture`, `ConcurrentLinkedQueue`) a usam por dentro. Os modos, do mais fraco ao mais forte: *plain* (sem garantia), *opaque* (cada leitura e escrita da variável acontece de fato e em ordem coerente para aquela variável, mas sem ordenação em relação às outras), *acquire/release* (uma escrita *release* happens-before uma leitura *acquire* que a vê, mais barato que `volatile`) e *volatile* (o que você já conhece). Em código de aplicação você não precisa dele: use `volatile`, atomics e locks. Saber que existe ajuda a ler o código do JDK e a entender por que `volatile` não é a única opção de baixo nível.
+
 ## Imutabilidade: a saída mais simples
 
 A forma mais simples de escapar de tudo isso é a **imutabilidade**: um objeto imutável (todos os campos `final`, sem alteração depois do construtor, sem `this` escapando) pode ser lido por qualquer número de threads sem nenhuma sincronização. Records com componentes imutáveis (aula 1.1) são ideais. Quando o estado precisa mudar, troque o objeto inteiro por um novo e publique a referência com `volatile` ou `AtomicReference` (aula 3.4).
@@ -66,6 +84,7 @@ Porque o problema aparece em código "comum": um campo de cache num bean, uma fl
 - [ ] Sei o que `volatile` garante e o que não garante
 - [ ] Sei por que o double-checked locking precisa de `volatile` e conheço o holder estático
 - [ ] Sei por que imutabilidade elimina problemas de concorrência
+- [ ] Sei as formas seguras de publicar um objeto e o que o `final` garante (e não garante)
 - [ ] Sei o que é um data race
 
 ---

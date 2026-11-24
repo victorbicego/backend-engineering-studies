@@ -5,7 +5,7 @@ A decisão de arquitetura mais importante numa funcionalidade com IA é **quem c
 - Num **workflow**, o seu código define os passos, e o modelo é chamado em pontos específicos (classificar, resumir, extrair). É previsível, testável, barato e fácil de depurar.
 - Num **agente**, o modelo decide os próximos passos e quais ferramentas usar, num ciclo (aula 30.6). É flexível para tarefas abertas, mas mais caro, mais lento, menos previsível, e os erros se acumulam a cada passo.
 
-A recomendação, compartilhada pelos principais fornecedores, é **começar pelo mais simples**: uma única chamada bem feita; depois um workflow; e só usar um agente quando os passos realmente não podem ser previstos. Os padrões de workflow mais úteis:
+A recomendação, que aparece no guia *Building effective agents* (Anthropic, dezembro de 2024) e é repetida por outros fornecedores, é **começar pelo mais simples**: uma única chamada bem feita; depois um workflow; e só usar um agente quando os passos realmente não podem ser previstos. Os padrões de workflow mais úteis:
 
 | Padrão | Como funciona | Exemplo no domínio de cobrança |
 | --- | --- | --- |
@@ -50,6 +50,8 @@ Carta redigirCarta(Caso caso) {
 Quando um agente faz sentido, alguns cuidados se somam aos da aula 30.6: **orçamento** máximo de passos, de tokens e de tempo por execução; **estado persistido** para tarefas longas (se o processo cair no meio, o agente retoma em vez de recomeçar; ferramentas de execução durável, como o Temporal, ajudam, como nas sagas do tópico 9); **registro de cada passo** para depuração e auditoria; e **avaliação de ponta a ponta**, porque cada passo pode estar certo e o resultado final, errado.
 
 **Workflow ou agente?** Prefira o workflow (passos definidos pelo código, com o modelo em pontos específicos) sempre que o processo for conhecido: é mais previsível, mais barato, mais fácil de testar e de auditar. Agentes, em que o modelo decide os próximos passos, fazem sentido quando o caminho realmente não pode ser definido antes. Em sistemas regulados como cobrança, a previsibilidade costuma pesar mais.
+
+**E os frameworks?** No ecossistema Java, o próprio Spring AI oferece os blocos para esses padrões (encadeamento com `ChatClient`, roteamento, chamada de ferramentas) e exemplos de agentes; o **LangGraph4j** modela agentes como grafos de estados; e ferramentas de execução durável, como o **Temporal**, cuidam da retomada de fluxos longos. Comece com código simples sobre o `ChatClient`: os padrões acima cabem em poucas dezenas de linhas, e um framework só compensa quando o fluxo cresce. Em qualquer caso, acrescente **guardrails** (verificações antes e depois de cada chamada: entrada permitida, saída no formato e nos valores esperados, conteúdo proibido), que são código seu, não do modelo.
 
 **Exercício:** implemente o roteamento acima no projeto integrador, medindo quantas mensagens são resolvidas sem chamar o modelo maior. Depois implemente o encadeamento com verificação para os resumos, e crie 10 históricos de teste em que o resumidor tende a inventar algo, para ver se o verificador pega.
 

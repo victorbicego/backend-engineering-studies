@@ -12,14 +12,28 @@ Uma classe deve ter **um único motivo para mudar**, ou seja, responder a um ún
 
 O código deve ser **aberto para extensão e fechado para modificação**. Adicionar um novo meio de pagamento não deveria exigir editar um `switch` gigante em cinco lugares; deveria bastar adicionar uma nova implementação (Strategy, aula 4.4).
 
-Com sealed types (aula 1.2), existe outra opção segura: modificar os switches, com o compilador apontando cada lugar. As duas abordagens são o "expression problem" da aula 1.4: aberto para novos **tipos** ou aberto para novas **operações**. Escolha conforme o que muda mais no seu domínio.
+O princípio tem duas versões. A original, de Bertrand Meyer, fala de herança: estenda a classe em vez de editá-la. A de Robert Martin, a usada hoje, fala de **abstração polimórfica**: o código cliente depende de uma interface estável, e o comportamento novo entra como nova implementação.
+
+Com sealed types (aula 1.2), existe outra opção segura: modificar os switches, com o compilador apontando cada lugar. Tecnicamente isso **é** modificar código existente, ou seja, troca o OCP por exaustividade verificada pelo compilador. As duas abordagens são o "expression problem" da aula 1.4: aberto para novos **tipos** ou aberto para novas **operações**. Escolha pelo eixo que mais muda no seu domínio.
 
 ## L — Liskov Substitution
 
-Um subtipo deve funcionar em **qualquer** lugar onde o tipo-base é esperado, sem surpresas: sem exigir mais do que o tipo-base exige e sem entregar menos do que ele promete.
+Um subtipo deve funcionar em **qualquer** lugar onde o tipo-base é esperado, sem surpresas: sem exigir mais do que o tipo-base exige e sem entregar menos do que ele promete. Em termos de **contrato** (aula 4.9), são três regras:
+
+- **Pré-condições não podem ser reforçadas:** o subtipo não pode exigir mais de quem chama do que o tipo-base exigia.
+- **Pós-condições e invariantes não podem ser enfraquecidas:** o subtipo não pode garantir menos do que o tipo-base garantia.
+- **Regra do histórico:** o subtipo não pode permitir mudanças de estado que o tipo-base proibia (um tipo imutável não ganha um subtipo mutável).
+
+O exemplo clássico é o `Quadrado` que estende `Retangulo`: ao mudar a largura, ele muda também a altura, quebrando a pós-condição "a altura não muda" que o código cliente do `Retangulo` assume. O próprio JDK tem violações: `List.of(...)` e `Collections.unmodifiableList(...)` devolvem uma `List` cujo `add` lança `UnsupportedOperationException`, e quem recebe uma `List` não tem como saber (por isso a documentação chama `add` de operação "opcional").
 
 ```java
-class Conta { void sacar(BigDecimal v) { ... } }
+import java.math.BigDecimal;
+
+class Conta {
+    private BigDecimal saldo = BigDecimal.ZERO;
+    void sacar(BigDecimal v) { saldo = saldo.subtract(v); }
+}
+
 class ContaBloqueadaJudicialmente extends Conta {
     @Override void sacar(BigDecimal v) { throw new UnsupportedOperationException(); }  // viola Liskov
 }
@@ -38,12 +52,16 @@ Prefira interfaces pequenas e focadas no que cada cliente precisa. Quem só lê 
 O código de alto nível (as regras de negócio) depende de **abstrações definidas por ele**, e os detalhes técnicos (banco, HTTP, e-mail) implementam essas abstrações. A dependência no código aponta "para dentro", para o domínio, mesmo que a execução vá do domínio para a infraestrutura. É a base da arquitetura hexagonal (tópico 20).
 
 ```java
+import org.springframework.stereotype.Component;
+
 // O domínio define o que precisa, na sua própria linguagem
-public interface NotificadorDevedor { void notificar(Devedor d, Mensagem m); }
+interface NotificadorDevedor { void notificar(Devedor d, Mensagem m); }
 
 // A infraestrutura implementa; o domínio nunca importa nada de SMTP ou de HTTP
 @Component
-class NotificadorEmail implements NotificadorDevedor { /* detalhes de SMTP */ }
+class NotificadorEmail implements NotificadorDevedor {
+    @Override public void notificar(Devedor d, Mensagem m) { /* monta e envia o e-mail por SMTP */ }
+}
 ```
 
 **Dependency Inversion não é o mesmo que injeção de dependência.** Injeção de dependência (o que o Spring faz) é uma técnica: entregar a um objeto as suas dependências de fora, em vez de ele criá-las. Inversão de dependência é um princípio sobre **quem define a interface**: se a interface está no pacote do domínio e fala a linguagem do negócio, a dependência foi invertida. Se o domínio injeta diretamente um `JavaMailSender`, há injeção, mas não há inversão.
@@ -62,7 +80,10 @@ SOLID não é um fim em si. Aplicar os princípios ao extremo gera dezenas de in
 - [ ] Sei explicar "um motivo para mudar" sem confundir com "classe pequena"
 - [ ] Sei aplicar Dependency Inversion separando domínio de infraestrutura
 - [ ] Sei a diferença entre inversão de dependência e injeção de dependência
+- [ ] Sei enunciar Liskov em termos de contrato (pré-condições, pós-condições, histórico)
 - [ ] Sei reconhecer quando SOLID é aplicado em excesso
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4.1 (Spring Framework 7.0; a linha 4.2/7.1 foi lançada em nov/2026)
 
 ---
 

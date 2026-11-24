@@ -16,7 +16,8 @@ class NoArvore {
     NoArvore(int valor) { this.valor = valor; }
 }
 
-// Altura: pós-ordem, a resposta vem dos filhos
+// Altura: pós-ordem, a resposta vem dos filhos. Tempo O(n); espaço de pilha O(h), com h a altura
+// (O(n) numa árvore degenerada, que é só uma lista). Todos os percursos abaixo são O(n) de tempo.
 int altura(NoArvore no) {
     if (no == null) return 0;
     return 1 + Math.max(altura(no.esq), altura(no.dir));
@@ -43,7 +44,24 @@ List<List<Integer>> porNivel(NoArvore raiz) {
 }
 ```
 
-Uma **árvore binária de busca** (BST) tem todos os valores da subárvore esquerda menores que o nó, e todos os da direita maiores. Buscar, inserir e remover custam O(altura): O(log n) se a árvore estiver balanceada, O(n) no pior caso. O `TreeMap` e o `TreeSet` do Java são árvores rubro-negras, que se mantêm balanceadas sozinhas.
+O percurso **em ordem iterativo**, com uma pilha explícita, é o molde para o iterador de BST e para Kth Smallest Element in a BST (basta parar no k-ésimo):
+
+```java
+List<Integer> emOrdemIterativo(NoArvore raiz) {
+    List<Integer> valores = new ArrayList<>();
+    Deque<NoArvore> pilha = new ArrayDeque<>();
+    NoArvore atual = raiz;
+    while (atual != null || !pilha.isEmpty()) {
+        while (atual != null) { pilha.push(atual); atual = atual.esq; }   // desce o máximo possível à esquerda
+        atual = pilha.pop();
+        valores.add(atual.valor);                                         // visita
+        atual = atual.dir;                                                // depois vai para a direita
+    }
+    return valores;
+}
+```
+
+Uma **árvore binária de busca** (BST) tem todos os valores da subárvore esquerda menores que o nó, e todos os da direita maiores. Buscar, inserir e remover custam O(altura): O(log n) se a árvore estiver balanceada, O(n) no pior caso. O `TreeMap` e o `TreeSet` do Java são árvores rubro-negras, que se mantêm balanceadas sozinhas (AVL é outra árvore balanceada; implementá-las raramente é pedido). A remoção numa BST tem três casos: folha (só remove), um filho (o filho ocupa o lugar) e dois filhos (troca pelo sucessor em ordem e remove este). **Por que os bancos de dados usam B-tree e não uma BST?** Uma B-tree tem centenas de filhos por nó, e cada nó é uma página de disco: com poucos níveis (3 ou 4 para milhões de linhas), uma busca lê poucas páginas, enquanto uma BST binária teria dezenas de níveis, cada um um acesso ao disco (aula 7.2).
 
 Um erro clássico é validar uma BST comparando cada nó só com os filhos diretos. A regra vale para a **subárvore inteira**, então é preciso propagar os limites:
 
@@ -71,12 +89,12 @@ Uma técnica útil para problemas mais difíceis é a função recursiva **devol
 
 **Por que validar uma BST só comparando cada nó com os filhos está errado?** Porque a propriedade vale para a subárvore inteira: todos os nós à esquerda precisam ser menores que o nó, não só o filho imediato. Um nó neto pode estar do lado certo do pai e do lado errado do avô. A solução é passar um intervalo permitido (mínimo e máximo) na recursão, ou verificar que o percurso em ordem é crescente.
 
-**Problemas para praticar:** Invert Binary Tree, Maximum Depth of Binary Tree, Same Tree, Subtree of Another Tree, Diameter of Binary Tree, Balanced Binary Tree, Binary Tree Level Order Traversal, Binary Tree Right Side View, Validate Binary Search Tree, Kth Smallest Element in a BST, Lowest Common Ancestor of a Binary Tree, Construct Binary Tree from Preorder and Inorder Traversal, Serialize and Deserialize Binary Tree (difícil).
+**Problemas para praticar.** Núcleo (faça estes): Maximum Depth of Binary Tree, Invert Binary Tree, Diameter of Binary Tree, Binary Tree Level Order Traversal, Validate Binary Search Tree, Kth Smallest Element in a BST, Lowest Common Ancestor of a Binary Tree. Opcionais: Same Tree, Subtree of Another Tree, Balanced Binary Tree, Binary Tree Right Side View, Construct Binary Tree from Preorder and Inorder Traversal, Serialize and Deserialize Binary Tree (difícil).
 
-**Exercício:** resolva os problemas da lista. Implemente os três percursos em profundidade de forma recursiva e também iterativa (com uma pilha explícita), e compare.
+**Exercício:** resolva os problemas núcleo. Implemente os três percursos em profundidade de forma recursiva; depois o em ordem iterativo (acima) e o pré-ordem iterativo (empilhe o filho direito antes do esquerdo), e compare.
 
 - [ ] Sei os quatro percursos e quando usar cada um
-- [ ] Sei as propriedades de uma BST e validar uma corretamente
+- [ ] Sei as propriedades de uma BST, validar uma corretamente e por que bancos usam B-tree
 - [ ] Sei resolver problemas de árvore com recursão que combina os resultados dos filhos
 - [ ] Sei por que validar uma BST exige um intervalo, e não só os filhos
 

@@ -4,7 +4,7 @@ Três métodos ajudam a decidir **o que** medir e onde olhar primeiro:
 
 - **RED**, para **serviços** (do ponto de vista de quem os usa): **R**ate (requisições por segundo), **E**rrors (taxa de erros), **D**uration (latência em percentis). Um dashboard RED por serviço responde "o serviço está saudável para quem o usa?".
 - **USE**, para **recursos**: **U**tilization (quanto do tempo o recurso está ocupado), **S**aturation (quanto trabalho está **esperando** por ele: fila, threads aguardando conexão), **E**rrors. Aplique a CPU, memória, disco, pool de conexões, pool de threads e filas.
-- **Quatro sinais de ouro** do Google: latência, tráfego, erros e saturação, uma combinação dos dois.
+- **Quatro sinais de ouro** do Google (livro *Site Reliability Engineering*, capítulo 6): latência, tráfego, erros e saturação. Na prática, é o RED com a saturação acrescentada, tudo visto do ponto de vista do serviço. O mesmo capítulo recomenda medir a latência das requisições **bem-sucedidas** separada da latência dos **erros**: um erro rápido (um 500 em 5 ms) puxa a média para baixo e esconde a lentidão das respostas boas.
 
 A **saturação** é o sinal mais esquecido e um dos mais úteis: um pool de conexões com 100% de uso mas nenhuma requisição esperando está bem; com 50 requisições esperando por conexão, está prestes a causar timeouts, mesmo que a CPU esteja baixa.
 

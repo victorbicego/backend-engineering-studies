@@ -22,25 +22,25 @@ Em domínios simples, funciona. Em domínios complexos, as regras se espalham e 
 
 **Por que o modelo anêmico é tão comum?** Porque é o caminho que os frameworks sugerem por padrão (entidades com getters e setters geradas pela IDE, services com `@Transactional`), e porque, no começo de um projeto, as regras são poucas e cabem em qualquer lugar. O problema aparece com o crescimento: cada novo caso de uso copia uma parte da regra, e os setters públicos permitem que qualquer código deixe a entidade num estado que nenhuma regra permitiria.
 
-No **modelo rico**, o comportamento fica junto dos dados que ele protege (como na aula 21.8): `acordo.registrarPagamento(...)`. Os serviços da camada de aplicação ficam finos: carregam o agregado, chamam um método e salvam.
+No **modelo rico**, o comportamento fica junto dos dados que ele protege (como na aula 21.8): `acordo.registrarPagamentoDeParcela(...)`. Os serviços da camada de aplicação ficam finos: carregam o agregado, chamam um método e salvam.
 
 ```java
 // Rico: o service de aplicação só orquestra
 @Transactional
 public void registrarPagamento(RegistrarPagamento cmd) {
-    var acordo = acordos.buscar(cmd.acordoId()).orElseThrow();
-    acordo.registrarPagamento(cmd.numeroParcela(), cmd.valor(), LocalDate.now(clock));
+    var acordo = acordos.buscar(cmd.acordoId()).orElseThrow();   // o adaptador carrega com OPTIMISTIC_FORCE_INCREMENT (aula 21.8)
+    acordo.registrarPagamentoDeParcela(cmd.numeroParcela(), cmd.valor(), LocalDate.now(clock));
     acordos.salvar(acordo);                      // e os eventos do agregado são publicados
 }
 ```
 
-Anêmico não é sempre errado: para partes com pouca regra (um cadastro, uma configuração), é mais simples e suficiente. Use o modelo rico onde está a complexidade, normalmente no core.
+Anêmico não é sempre errado: para partes com pouca regra (um cadastro, uma configuração), é mais simples e suficiente. O nome do estilo adequado a isso é **Transaction Script** (Martin Fowler, *Patterns of Enterprise Application Architecture*): um procedimento por caso de uso, com a regra no próprio service, muitas vezes com **Active Record** para a persistência. É a escolha certa para subdomínios *supporting* e *generic* (aula 21.3) e a resposta de entrevista para "quando **não** usar modelo rico". Use o modelo rico onde está a complexidade, normalmente no core.
 
 **Exercício:** encontre no seu código uma regra de negócio implementada no estilo anêmico e repetida em mais de um lugar. Mova-a para o modelo, remova os setters que permitiam burlá-la e ajuste os chamadores.
 
 - [ ] Sei identificar um modelo anêmico e os seus riscos
 - [ ] Sei mover regras de services para o modelo
-- [ ] Sei quando o modelo anêmico é aceitável
+- [ ] Sei quando o modelo anêmico é aceitável, e que o estilo se chama Transaction Script
 - [ ] Sei por que o modelo anêmico se degrada com o crescimento do sistema
 
 ---

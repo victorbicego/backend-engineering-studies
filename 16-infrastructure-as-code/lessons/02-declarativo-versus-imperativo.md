@@ -10,7 +10,7 @@ Uma ferramenta **declarativa** recebe **o que** deve existir: "deve haver um buc
 
 | Ferramenta | Linguagem | Características |
 | --- | --- | --- |
-| Terraform / OpenTofu | HCL (declarativa) | Multi-nuvem e muitos outros provedores (Kubernetes, GitHub, Datadog); o mais usado |
+| Terraform / OpenTofu | HCL (declarativa) | Multi-nuvem e muitos outros provedores (Kubernetes, GitHub, Datadog); o mais usado. O OpenTofu é um fork do Terraform com outra licença e governança (aula 16.9) |
 | CloudFormation | YAML ou JSON | Nativo da AWS, sem estado para gerenciar; menos flexível |
 | AWS CDK | Java, TypeScript, Python... | Código de programação que gera CloudFormation; abstrações de alto nível |
 | Pulumi | Java, TypeScript, Go, Python... | Parecido com o CDK, mas multi-nuvem e com estado próprio |

@@ -16,10 +16,13 @@ Partições são raras; o funcionamento normal acontece o tempo todo. Por isso, 
 
 | Sistema | Durante partição | Funcionamento normal | Classificação |
 | --- | --- | --- | --- |
-| DynamoDB e Cassandra (configuração padrão) | Disponibilidade | Latência | PA/EL |
+| Cassandra (configuração padrão) e o Dynamo do paper de 2007 | Disponibilidade | Latência | PA/EL |
+| DynamoDB (serviço da AWS) | Varia por operação: leitura eventual (padrão) ou fortemente consistente, que passa pelo líder da partição | Latência (padrão) | PA/EL no padrão; leitura forte é mais próxima de PC/EC |
 | PostgreSQL com réplica síncrona | Consistência | Consistência | PC/EC |
 | PostgreSQL com réplicas assíncronas, lendo das réplicas | Disponibilidade para leitura | Latência | PA/EL para leituras |
-| etcd, ZooKeeper | Consistência | Consistência | PC/EC |
+| etcd, Spanner, CockroachDB | Consistência | Consistência | PC/EC |
+
+Essa tabela é uma simplificação: a classificação depende da **configuração e da operação**, não do produto. O ZooKeeper, por exemplo, ordena as escritas por consenso, mas por padrão serve leituras de qualquer seguidor, que podem estar atrasadas (é preciso chamar `sync()` para ler escritas recentes); já o etcd lê de forma linearizável por padrão, e oferece um modo *serializable* mais rápido e possivelmente desatualizado. Martin Kleppmann resume a crítica no texto "Please stop calling databases CP or AP": os rótulos escondem mais do que mostram, então use-os como ponto de partida para perguntar "o que acontece na partição, e o que acontece fora dela?", não como resposta.
 
 Vários desses sistemas permitem ajustar o comportamento por operação (por exemplo, leituras fortemente consistentes no DynamoDB, ao custo de mais latência).
 
@@ -27,7 +30,7 @@ Vários desses sistemas permitem ajustar o comportamento por operação (por exe
 
 O CAP e o PACELC não escolhem tecnologia por você; eles ajudam a fazer as perguntas certas:
 
-- Quando a rede entre as zonas (ou entre o serviço e o banco) falhar, este fluxo deve **parar** ou **continuar com dados possivelmente velhos**? Para registrar um pagamento, parar (e tentar depois) costuma ser melhor que aceitar em duplicidade. Para mostrar o extrato ao devedor, mostrar um dado de minutos atrás pode ser aceitável.
+- Quando a rede entre as zonas (ou entre o serviço e o banco) falhar, este fluxo deve **parar** ou **continuar com dados possivelmente velhos**? Para registrar um pagamento, parar (e tentar depois) costuma ser melhor que aceitar escritas que podem divergir entre as cópias; a duplicidade, essa, não se evita escolhendo CP, e sim com idempotência (aula 8.3). Para mostrar o extrato ao devedor, mostrar um dado de minutos atrás pode ser aceitável.
 - Este fluxo pode pagar a latência de esperar uma confirmação extra em toda escrita?
 - A configuração do banco que usamos realmente faz o que achamos que faz?
 
@@ -36,7 +39,7 @@ Muitos sistemas são PA em uma parte e PC em outra. Um cache com dados de devedo
 **Exercício:** explique com suas palavras, para alguém do time, por que "escolha 2 de 3" é uma interpretação errada do CAP. Classifique pelo PACELC três bancos ou serviços que você usa, com a configuração real de cada um.
 
 - [ ] Sei explicar CAP corretamente e o erro comum de interpretação
-- [ ] Sei usar PACELC para classificar um sistema
+- [ ] Sei usar PACELC para classificar um sistema, lembrando que a classificação depende da configuração e da operação
 - [ ] Sei por que a escolha entre latência e consistência pesa mais no dia a dia que a de partição
 
 ---

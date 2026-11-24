@@ -5,14 +5,17 @@ Streams descrevem **o que** fazer com uma sequência de elementos (filtrar, tran
 ## Os coletores mais úteis no dia a dia
 
 ```java
+// Versão simplificada: aqui Status é um enum. Nas aulas 1.2 a 1.4, quando cada estado
+// carrega dados, o estado é uma hierarquia selada (StatusCobranca).
 record Cobranca(String clienteId, Dinheiro valor, LocalDate vencimento, Status status) {}
 
-// 1. Agrupar e somar: total em aberto por cliente
-Map<String, BigDecimal> totalPorCliente = cobrancas.stream()
+// 1. Agrupar e somar: total em aberto por cliente e por moeda
+Map<String, Map<Currency, BigDecimal>> totalPorClienteEMoeda = cobrancas.stream()
     .filter(c -> c.status() == Status.ABERTA)
     .collect(Collectors.groupingBy(Cobranca::clienteId,
-             Collectors.mapping(c -> c.valor().valor(),
-                 Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
+             Collectors.groupingBy(c -> c.valor().moeda(),
+                 Collectors.mapping(c -> c.valor().valor(),
+                     Collectors.reducing(BigDecimal.ZERO, BigDecimal::add)))));
 
 // 2. Separar em dois grupos
 Map<Boolean, List<Cobranca>> vencidasOuNao = cobrancas.stream()
@@ -23,7 +26,7 @@ Map<String, Cobranca> maisAntigaPorCliente = cobrancas.stream()
     .collect(Collectors.toMap(Cobranca::clienteId, c -> c,
              (a, b) -> a.vencimento().isBefore(b.vencimento()) ? a : b));
 
-// 4. Dois resultados numa única passada
+// 4. Dois resultados numa única passada (aqui, cobranças já filtradas para uma única moeda)
 record Resumo(long quantidade, BigDecimal total) {}
 Resumo resumo = cobrancas.stream().collect(Collectors.teeing(
     Collectors.counting(),
@@ -37,6 +40,8 @@ List<Parcela> todas = acordos.stream().flatMap(a -> a.parcelas().stream()).toLis
 Map<YearMonth, Long> porMes = cobrancas.stream()
     .collect(Collectors.groupingBy(c -> YearMonth.from(c.vencimento()), TreeMap::new, Collectors.counting()));
 ```
+
+Repare que o exemplo 1 agrupa **também por moeda**. Somar só o `BigDecimal` de cobranças de moedas diferentes soma euros com francos suíços sem nenhum erro, algo que o `Dinheiro` da aula 1.1 proíbe de propósito. Quando uma moeda só for esperada, reduza com `Dinheiro::somar`, que valida a moeda, ou filtre antes por moeda, como no exemplo 4.
 
 **Coletor de segundo nível (downstream)** é o segundo argumento de `groupingBy`: ele decide o que fazer com os elementos de cada grupo (contar, somar, mapear, pegar o máximo). Sem ele, cada grupo vira uma `List`. Combinando coletores dá para responder perguntas como "total por cliente e por mês" em uma expressão; mas, a partir de dois níveis de aninhamento, avalie se um `for` ou um record intermediário não fica mais claro.
 
@@ -86,6 +91,8 @@ Para coleções pequenas e médias, a diferença entre stream e `for` é desprez
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-05 — Creditor portfolio summary](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-05-creditor-portfolio-summary.md)
+
+**Versões verificadas em nov/2026:** Java 25 (`toList()` desde o Java 16; gatherers finais desde o Java 24)
 
 ---
 

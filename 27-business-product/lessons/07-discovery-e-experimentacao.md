@@ -12,10 +12,23 @@ Cartão de hipótese:
   Acreditamos que:   enviar um link de pagamento direto no primeiro SMS de cobrança
   Para:              devedores com dívidas abaixo de 200 euros
   Vai resultar em:   aumento na taxa de pagamento em até 7 dias
-  Saberemos que deu certo quando:  a taxa subir pelo menos 3 pontos percentuais,
-                     com significância estatística, num teste A/B de 4 semanas
+  Saberemos que deu certo quando:  a taxa subir de 20% (base atual) para pelo menos 23% (+3 pontos
+                     percentuais), com significância estatística, num teste A/B de 4 semanas
+                     (cerca de 2.950 devedores por grupo; ver o cálculo abaixo)
   Riscos:            reclamações de phishing (medir); conformidade das mensagens (validar com jurídico)
 ```
+
+**Como chegar no tamanho da amostra?** Ele depende de quatro números: a taxa-base (20%), o menor efeito que vale detectar (+3 p.p., ou seja, 23%), o nível de significância (α = 5%) e o poder do teste (80%, a chance de detectar o efeito se ele existir). Com a fórmula padrão para comparar duas proporções, ou uma calculadora de tamanho de amostra, o resultado é de cerca de **2.900 a 3.000 devedores por grupo** (A e B). Detectar um efeito menor exige muito mais gente, e metade do efeito exige cerca de 4 vezes a amostra. Se a sua carteira nova tem 1.500 devedores por mês, o teste de 4 semanas do cartão não responde nada: ajuste a hipótese, a duração ou o efeito mínimo.
+
+Armadilhas comuns de testes A/B:
+
+- **Sample ratio mismatch (SRM):** se você planejou 50% / 50% e saíram 52% / 48%, a atribuição aos grupos tem um bug (um filtro, um erro numa das versões) e o resultado não é confiável; confira a proporção antes de olhar a métrica.
+- **Efeito de novidade:** o ganho dos primeiros dias pode sumir quando a novidade passa; testes de duração muito curta enganam.
+- **Métricas de proteção (*guardrails*):** acompanhe reclamações e contestações junto com a taxa de pagamento (aula 27.2); um teste que "vence" gerando reclamações não venceu.
+
+**E quando a amostra é pequena?** Em B2B e cobrança isso é comum (poucos credores, poucos casos por carteira). Alternativas: comparar **antes e depois** com série temporal e controle da sazonalidade (mais fraco), testes **sequenciais** (que permitem decidir mais cedo com rigor estatístico), testar em **todos os casos de poucos credores** e comparar com outros, e **pesquisa qualitativa** (conversar com devedores e com o atendimento). Muitas vezes, 5 conversas respondem mais que um teste inconclusivo.
+
+**Discovery vem antes do teste.** Marty Cagan resume os riscos de um produto em quatro: **valor** (alguém vai querer?), **usabilidade** (conseguem usar?), **viabilidade para o negócio** (funciona para a empresa e para a lei?) e **factibilidade** (conseguimos construir?). Você, como engenheiro, é a principal voz sobre a factibilidade, e deve participar do discovery para dizer cedo "isso é fácil", "isso é impossível com os dados que temos" ou "isso dá para simular à mão antes de programar". Técnicas baratas: entrevistas com usuários e credores, protótipos clicáveis e o *wizard of Oz* (o usuário vê um sistema, mas uma pessoa executa o processo por trás). E "MVP" não significa produto ruim: significa o **menor experimento** que responde à pergunta, com qualidade suficiente para a resposta ser confiável.
 
 Engenheiros seniores contribuem sugerindo **formas mais baratas** de testar uma hipótese ("dá para testar isso com um link e uma feature flag em uma semana, em vez de três meses"), garantindo que a **instrumentação** para medir exista desde o primeiro dia, e lembrando dos riscos técnicos e regulatórios.
 
@@ -27,6 +40,9 @@ Engenheiros seniores contribuem sugerindo **formas mais baratas** de testar uma 
 
 - [ ] Sei desenhar um MVP para testar uma hipótese
 - [ ] Sei os cuidados básicos de um teste A/B
+- [ ] Sei calcular (ou estimar com uma calculadora) o tamanho de amostra e reconheço quando a amostra é pequena demais
+- [ ] Conheço as armadilhas de A/B (SRM, efeito de novidade, guardrails) e as alternativas quando N é pequeno
+- [ ] Conheço os quatro riscos de produto (valor, usabilidade, viabilidade, factibilidade)
 - [ ] Garanto a instrumentação para medir resultados
 - [ ] Sei os cuidados jurídicos e éticos de experimentos com devedores
 

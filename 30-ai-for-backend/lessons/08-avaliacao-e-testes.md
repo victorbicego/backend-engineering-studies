@@ -5,7 +5,7 @@ Como as respostas variam e podem estar erradas de formas sutis, "testei com trê
 O processo:
 
 1. **Monte um conjunto de avaliação:** de dezenas a centenas de exemplos reais (anonimizados) com a resposta esperada, rotulados por quem conhece o negócio (os operadores, no caso da classificação). Inclua casos difíceis, ambíguos, em alemão e em outros idiomas, e tentativas de manipulação.
-2. **Defina métricas:** acurácia, e por classe (errar uma contestação é mais grave que errar um "outro"); para RAG, se a resposta está correta, se usa só as fontes e se cita certo.
+2. **Defina métricas:** acurácia geral, e por classe, com **precisão** (das mensagens que o modelo chamou de contestação, quantas eram) e **recall** (das contestações reais, quantas ele achou), olhando a matriz de confusão para ver quais classes se misturam (errar uma contestação é mais grave que errar um "outro"); para RAG, se a resposta está correta, se usa só as fontes e se cita certo.
 3. **Rode a avaliação a cada mudança** de instrução, de modelo, de parâmetros ou de chunking, e compare com a versão anterior. Uma mudança "pequena" na instrução pode piorar casos que funcionavam.
 4. **Monitore em produção:** amostras revisadas por pessoas, taxa de correções feitas pelos operadores, e novos casos de erro voltando para o conjunto de avaliação.
 
@@ -45,16 +45,24 @@ void modelo_indisponivel_nao_perde_a_mensagem() {
 @Test
 void classificador_mantem_a_qualidade_minima() {
     var casos = conjunto("avaliacao/respostas-devedores-v4.jsonl");   // 300 exemplos rotulados
-    Map<Intencao, Double> acertoPorClasse = casos.stream()
+    Map<Intencao, Double> recallPorClasse = casos.stream()
         .collect(Collectors.groupingBy(CasoAvaliacao::esperada,
                  Collectors.averagingDouble(c -> classificador.classificar(c.mensagem()).intencao() == c.esperada() ? 1 : 0)));
 
-    assertThat(acertoPorClasse.get(Intencao.CONTESTACAO)).isGreaterThanOrEqualTo(0.95);   // erro caro: exigência maior
-    assertThat(acertoPorClasse.values()).allSatisfy(taxa -> assertThat(taxa).isGreaterThanOrEqualTo(0.85));
+    assertThat(recallPorClasse.get(Intencao.CONTESTACAO)).isGreaterThanOrEqualTo(0.95);   // erro caro: exigência maior
+    assertThat(recallPorClasse.values()).allSatisfy(taxa -> assertThat(taxa).isGreaterThanOrEqualTo(0.85));
 }
 ```
 
-Guarde os resultados de cada execução (versão da instrução, modelo, métricas por classe) para comparar ao longo do tempo. Existem ferramentas dedicadas a isso, mas um teste JUnit marcado e um relatório simples já resolvem muito.
+O teste acima mede só o recall por classe (acerto entre os casos em que aquela classe era a esperada); para a precisão, agrupe também pela classe prevista.
+
+Guarde os resultados de cada execução (versão da instrução, modelo, métricas por classe) para comparar ao longo do tempo. Existem ferramentas dedicadas a isso (por exemplo, os avaliadores do Spring AI, como o `RelevancyEvaluator` e o `FactCheckingEvaluator`, ou ferramentas externas como o promptfoo; confira o que a sua versão oferece), mas um teste JUnit marcado e um relatório simples já resolvem muito.
+
+**Armadilhas da avaliação:**
+
+- **Variância.** Com poucas dezenas de exemplos numa classe, um limiar como 0,95 oscila de uma execução para outra (um exemplo a mais ou a menos muda a taxa). Rode cada caso algumas vezes, olhe o intervalo de confiança em vez de um número só e aumente a classe crítica antes de transformá-la em critério que reprova o build.
+- **Separação entre desenvolvimento e teste.** Se você ajusta a instrução olhando sempre o mesmo conjunto, acaba otimizando para ele (*overfitting*). Separe um conjunto de ajuste de um conjunto de teste que você só roda para validar, e não deixe os exemplos do prompt (few-shot) aparecerem no conjunto.
+- **Vieses do modelo-avaliador.** Um LLM-as-judge tende a preferir respostas mais longas, a primeira posição numa comparação e textos parecidos com os que ele mesmo produz. Use critérios explícitos, embaralhe a ordem e confira uma amostra com pessoas.
 
 **Por que não bastam alguns testes manuais?** Porque o comportamento é probabilístico e muda com qualquer ajuste na instrução, no modelo ou nos dados. Uma mudança que melhora três exemplos que você testou à mão pode piorar outros vinte que você não viu. Um conjunto de avaliação fixo, rodado a cada mudança, é o equivalente da suíte de testes de regressão (aula 5.1), com uma diferença: o resultado é uma taxa de acerto, e não aprovado ou reprovado.
 

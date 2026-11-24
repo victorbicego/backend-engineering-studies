@@ -26,18 +26,25 @@ Defina **antes** os critérios para avançar em cada passo ("zero divergências 
 
 **Por que inverter a sincronização no passo 4?** Para manter o caminho de volta aberto: se o sistema novo tiver um problema sério depois de assumir as escritas, o legado ainda está atualizado e pode voltar a ser a fonte da verdade. Sem a sincronização reversa, o passo 4 seria irreversível.
 
+**Os problemas da sincronização reversa.** É aqui que migrações reais quebram. Primeiro, o **eco**: a escrita que o novo replica para o legado volta, pelo CDC, como uma "nova mudança" do legado, e entra num ciclo infinito. Marque a **origem** de cada mudança (uma coluna ou um cabeçalho de origem) e ignore o que veio do outro lado. Segundo, os **conflitos**: defina **uma única fonte da verdade por entidade em cada fase** (por exemplo, acordos escritos só no novo, cadastros de devedor ainda só no legado), para que dois lados nunca editem o mesmo registro. Terceiro, a **tradução inversa**: o modelo novo precisa voltar ao formato do legado, e isso é uma ACL de escrita (aula 22.4).
+
+**Mudanças de schema e dados pessoais.** Se o schema precisa mudar durante a migração, use o padrão *expand/contract* (aula 7.8) para que os dois lados convivam com versões diferentes. E lembre que migrar também é copiar dados pessoais: cópias para homologação, para testes ou para o job de reconciliação precisam de anonimização ou de acesso controlado, e o prazo de retenção vale para os dois lados (aula 13.10).
+
 **Exercício:** migre os acordos do legado simulado para o serviço novo seguindo os cinco passos, com CDC (Debezium) para a sincronização, um job de reconciliação e critérios escritos para cada passo. Injete uma divergência proposital e verifique que a reconciliação a encontra.
 
 - [ ] Sei planejar uma migração de dados em etapas reversíveis
 - [ ] Sei montar um job de reconciliação
 - [ ] Sei definir critérios para avançar e planos de volta
 - [ ] Sei por que inverter a sincronização ao trocar a fonte da verdade
+- [ ] Sei evitar eco e conflitos na sincronização reversa
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P4-16 — Migrate legacy plans with CDC and reconciliation](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P4-16-migrate-legacy-plans-with-cdc-and-reconciliation.md)
+
+**Versões verificadas em nov/2026:** Debezium 3.7
 
 ---
 

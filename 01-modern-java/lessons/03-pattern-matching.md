@@ -14,13 +14,20 @@ if (obj instanceof Paga) {
 if (obj instanceof Paga p) registrar(p.dataPagamento());
 ```
 
-A variável `p` só existe onde o compilador consegue provar que o teste foi verdadeiro (isso se chama *flow scoping*). Isso permite o estilo de "sair cedo":
+A variável `p` só existe onde o compilador consegue provar que o teste foi verdadeiro (isso se chama *flow scoping*). Isso permite o estilo de "sair cedo" e o uso com `&&`:
 
 ```java
-if (!(obj instanceof Paga p)) return;
-registrar(p.dataPagamento());              // p está disponível aqui
-if (obj instanceof Paga p && p.valorPago().isZero()) { ... }   // vale também com &&
+void processar(Object obj) {
+    if (!(obj instanceof Paga p)) return;
+    registrar(p.dataPagamento());              // p está disponível aqui
+}
+
+boolean pagaAte(Object obj, LocalDate limite) {
+    return obj instanceof Paga p && !p.dataPagamento().isAfter(limite);   // vale também com &&
+}
 ```
+
+A regra por trás do primeiro exemplo: quando o `if` não completa normalmente (termina em `return` ou `throw`), a variável fica disponível no **resto do bloco**. Por isso, nesse mesmo bloco, escrever outro `obj instanceof Paga p` não compila (`variable p is already defined`).
 
 ## 2. `switch` com padrões de tipo e guards (Java 21)
 
@@ -86,7 +93,8 @@ O mesmo vale para switch sobre **enums** usado como expressão: sem `default`, u
 
 - **`null`:** um `switch` com padrões lança `NullPointerException` se o valor for `null`, a menos que exista `case null` (que pode ser combinado: `case null, default -> ...`). Na prática, o melhor é não deixar `null` chegar ao switch: valide antes ou use tipos que não aceitam `null` (aula 4.9).
 - **E se um subtipo for adicionado sem recompilar o código que faz o switch?** Isso só acontece quando partes do sistema são compiladas separadamente (por exemplo, uma biblioteca atualizada sem recompilar a aplicação). Nesse caso, em tempo de execução, o switch lança `MatchException` em vez de executar um caso errado. Dentro de um mesmo serviço compilado junto, o compilador já impede o problema.
-- **Desempenho:** o switch com padrões é compilado para uma instrução `invokedynamic` que o JIT otimiza bem. Não é mais lento que uma cadeia de `instanceof` escrita à mão, e costuma ser mais rápido que ela quando há muitos casos.
+- **`MatchException` também por acessor:** na desestruturação de um record pattern o Java chama os acessores do record; se um deles lançar exceção, o `switch` lança `MatchException` (com a causa original) em vez de propagar a exceção diretamente.
+- **Desempenho:** o switch com padrões é compilado para uma instrução `invokedynamic` que o JIT otimiza. Espere desempenho comparável ao de uma cadeia de `instanceof` escrita à mão; a implementação interna mudou entre versões do JDK, então, se isso importar no seu caminho crítico, meça com JMH (aula 2.7) em vez de assumir que um é mais rápido.
 - **Pattern matching não substitui polimorfismo em todos os casos.** Ele brilha quando as variações são fechadas e as operações ficam fora dos tipos (aula 1.4). Se cada tipo tem comportamento próprio e complexo, um método polimórfico continua sendo a melhor escolha.
 - **Tipos primitivos em padrões** (`case int i when i > 10`) ainda estão em preview no Java 25; não use em produção.
 
@@ -97,7 +105,7 @@ O mesmo vale para switch sobre **enums** usado como expressão: sem `default`, u
 | Menos código e nenhum cast manual (nenhum `ClassCastException` possível) | Requer Java 21+ para switch com padrões e record patterns |
 | Exaustividade e dominância verificadas pelo compilador | Desestruturação de records grandes fica verbosa e frágil a mudanças na ordem dos componentes |
 | Lógica de cada caso fica visível num só lugar | Fácil de abusar: switches enormes espalhados pelo código podem esconder que faltava um tipo ou um método |
-| Funciona muito bem com records e sealed | Mudar a ordem dos componentes de um record quebra todos os record patterns que o usam |
+| Funciona muito bem com records e sealed | Se um acessor lança exceção durante a desestruturação, o resultado é `MatchException` |
 
 **Exercício:** escreva um switch exaustivo que gera o texto de uma notificação para cada `StatusCobranca`, usando record patterns para extrair os dados de cada estado. Depois adicione o estado `Protestada(LocalDate data, String cartorio)` e corrija os erros de compilação que aparecerem.
 
@@ -113,6 +121,8 @@ O mesmo vale para switch sobre **enums** usado como expressão: sem `default`, u
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-03 — Invoice status as a sealed interface](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-03-invoice-status-as-a-sealed-interface.md)
+
+**Versões verificadas em nov/2026:** Java 25 (`instanceof` com padrão final no 16; switch com padrões e record patterns finais no 21; `_` final no 22; padrões com tipos primitivos ainda em preview no 25 e no 27)
 
 ---
 

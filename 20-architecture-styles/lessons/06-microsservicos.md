@@ -24,12 +24,15 @@ Pré-requisitos para valer a pena: **vários times** que realmente precisam de a
 
 Sinais de monólito distribuído: "para entregar esta funcionalidade, precisamos fazer deploy de cinco serviços na ordem certa"; serviços que leem as tabelas uns dos outros; uma requisição que atravessa sete serviços síncronos.
 
+**Quando NÃO usar, e o que a indústria já contou sobre isso.** Martin Fowler resumiu o argumento em dois textos de 2015: *MonolithFirst* (quase todos os sistemas de microsserviços bem-sucedidos começaram como um monólito que foi quebrado depois, e quase todos os que começaram como microsserviços acabaram em problemas) e *Microservice Premium* (os microsserviços cobram um "prêmio" de complexidade que só se paga em sistemas grandes). Há também relatos públicos de engenharia de empresas que **reconsolidaram** serviços: o Segment (2018, "Goodbye Microservices") e o time do Prime Video (2023), que contou ter movido um serviço de monitoramento de vídeo de uma arquitetura distribuída com funções serverless para um único processo e reduzido o custo. São relatos de caso, não estudos; leia as fontes originais antes de citar números. Uma regra prática, que é heurística e não lei: se não existem vários times que de fato se atrapalham no mesmo código, você ainda não precisa de microsserviços; comece pelo monólito modular (aula 20.5) e extraia serviços quando houver um motivo concreto.
+
 **Exercício:** avalie a arquitetura de serviços do seu trabalho (ou de um sistema que você conhece) pelos sinais de monólito distribuído. Para cada serviço, responda: ele pode ser implantado sozinho? Tem o seu próprio banco? Pertence a um único time?
 
 - [ ] Sei os benefícios reais e os custos dos microsserviços
 - [ ] Sei os pré-requisitos organizacionais
 - [ ] Sei reconhecer um monólito distribuído
 - [ ] Sei por que banco compartilhado anula a autonomia dos microsserviços
+- [ ] Sei argumentar quando NÃO usar microsserviços (MonolithFirst, Microservice Premium, casos de reconsolidação)
 
 ---
 

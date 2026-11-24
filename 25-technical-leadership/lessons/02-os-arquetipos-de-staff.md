@@ -7,7 +7,7 @@ Will Larson, no livro *Staff Engineer*, descreve quatro formas comuns de atuar c
 | Tech lead | Guia a abordagem técnica e a execução de um time ou de um grupo de times; muito próximo da entrega | Lidera tecnicamente o time de acordos, junto com o engineering manager |
 | Arquiteto | Responsável pela direção técnica e pela qualidade de uma área crítica, ao longo do tempo | Dono técnico de tudo que envolve pagamentos e integrações bancárias |
 | Solver | Resolve os problemas mais difíceis da empresa, onde quer que estejam, indo de um para outro | Chamado para a migração do banco legado, depois para um problema grave de performance |
-| Right hand | Extensão de um diretor ou VP, atuando em questões que atravessam a organização | Conduz a padronização de observabilidade em toda a área de engenharia |
+| Right hand | Extensão de um diretor ou VP, com autoridade delegada para agir em nome dele em questões que atravessam a organização | Conduz, em nome da diretoria, a decisão de consolidar os dois produtos de pagamento da empresa num só, alinhando os times envolvidos |
 
 Cada empresa precisa de combinações diferentes, e a maioria dos staff engineers mistura arquétipos. O arquétipo influencia o tipo de trabalho, as pessoas com quem você mais interage e o tipo de **evidência** que conta na promoção: um tech lead mostra entregas de times; um arquiteto, a evolução de uma área; um solver, problemas difíceis resolvidos.
 

@@ -1,6 +1,8 @@
 # 26.4 Design docs
 
-Uma estrutura que funciona para a maioria das propostas técnicas:
+Uma estrutura que funciona para a maioria das propostas técnicas (inspirada no modelo descrito em "Design Docs at Google", de Malte Ubl, e alinhada à lista da aula 24.5):
+
+**Design doc, RFC ou ADR?** O **design doc** é a proposta detalhada, revisada pelo próprio time e pelos vizinhos diretos; a **RFC** é um design doc aberto a vários times, com prazo e decisor; o **ADR** registra só a decisão, depois. A tabela comparando os três está na aula 24.5; a estrutura abaixo vale para o design doc e para a RFC (aula 26.5).
 
 ```markdown
 # Design: idempotência nas APIs de pagamento
@@ -29,12 +31,16 @@ Como funciona, com um diagrama de sequência. Modelo de dados. Mudanças nas API
 
 ## Riscos e perguntas em aberto
 - Clientes antigos sem o header: período de transição de 3 meses, com o header opcional e métricas.
+- Pergunta em aberto: a chave expira em 24 h ou em 7 dias? Dono: Ana (time de pagamentos); responder até 20/10.
 
 ## Plano
 Etapas, rollout gradual, rollback, métricas de sucesso.
 
 ## Impacto
 Outros times (o que precisam mudar e quando), operação, custo, segurança.
+
+## Glossário (opcional, útil quando há termos do domínio ou siglas)
+Idempotency key: identificador enviado pelo cliente que permite repetir a operação sem duplicar o efeito.
 ```
 
 As seções mais importantes e mais esquecidas:
@@ -42,6 +48,8 @@ As seções mais importantes e mais esquecidas:
 - **Não objetivos:** o que a proposta deliberadamente **não** resolve. Evitam que a discussão se espalhe e que expectativas erradas surjam.
 - **Alternativas consideradas:** um design doc sem alternativas parece uma decisão já tomada, e convida os revisores a proporem justamente as alternativas que você já descartou.
 - **Plano de rollback:** mostra que você pensou no que pode dar errado.
+- **Perguntas em aberto com dono e data:** uma pergunta sem responsável nunca é respondida; escreva quem decide e até quando.
+- **Glossário:** termos do domínio e siglas, para que revisores de outras áreas (e você daqui a um ano) leiam sem adivinhar.
 
 Tamanho: o suficiente para decidir com segurança, normalmente de 2 a 6 páginas. Detalhes de implementação ficam em anexos ou no próprio código.
 
@@ -51,6 +59,8 @@ Tamanho: o suficiente para decidir com segurança, normalmente de 2 a 6 páginas
 
 - [ ] Sei escrever um design doc com todas as seções
 - [ ] Sempre incluo alternativas, não objetivos e rollback
+- [ ] Atribuo dono e data a cada pergunta em aberto e uso um glossário quando preciso
+- [ ] Sei diferenciar design doc, RFC e ADR
 - [ ] Sei em que momento do projeto escrever o design doc
 
 ## Tickets do projeto depois desta aula

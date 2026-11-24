@@ -22,7 +22,7 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 Thread.ofVirtual().name("lembrete-", 0).start(() -> enviarLembrete(divida));
 ```
 
-No Spring Boot 3.2+, `spring.threads.virtual.enabled=true` faz o Tomcat, o `@Async`, os listeners do Kafka e as tarefas agendadas usarem virtual threads.
+No Spring Boot 3.2+, `spring.threads.virtual.enabled=true` faz o Tomcat, o `@Async` (`applicationTaskExecutor`), as tarefas agendadas e, pela auto-configuração do Boot, os listeners do Kafka usarem virtual threads. Com a propriedade ligada, as propriedades que configuram pools (`server.tomcat.threads.max`, `spring.task.execution.pool.*`) **deixam de ter efeito**: segundo a documentação do Spring Boot, as virtual threads são escalonadas num pool de plataforma da JVM, e não em pools dedicados. Para o Spring, o recomendado é Java 24 ou mais recente (veja o pinning abaixo).
 
 ## O que elas melhoram e o que não melhoram
 
@@ -43,7 +43,12 @@ void enviarSms(Sms sms) throws InterruptedException {
 }
 ```
 
-- **Pinning:** em alguns casos a virtual thread não pode ser desmontada e prende a carrier enquanto espera. Até o Java 23, isso acontecia ao bloquear dentro de `synchronized`; foi corrigido no Java 24. Ainda acontece durante chamadas nativas e em alguns casos raros. Com poucas carriers, poucas threads presas bastam para travar o serviço. Detecte com o evento `jdk.VirtualThreadPinned` do JFR.
+- **Pinning:** em alguns casos a virtual thread não pode ser desmontada e prende a carrier enquanto espera. O que mudou, por versão:
+  - **Java 21 a 23:** bloquear dentro de `synchronized` (ou em `Object.wait()`) prendia a carrier. Quem está no **Java 21** (um LTS ainda muito usado) continua com esse problema: troque o `synchronized` que envolve I/O por `ReentrantLock` ou suba de versão. A propriedade `-Djdk.tracePinnedThreads`, que imprimia a stack nesses casos, **foi removida no Java 24** (setá-la não tem mais efeito).
+  - **Java 24 em diante (JEP 491):** `synchronized` e `Object.wait()` desmontam a virtual thread normalmente. O que sobra de pinning é bloquear com um **frame nativo** na pilha (um método `native` ou o FFM que chama de volta código Java que bloqueia) e, na JEP, bloquear durante o carregamento ou a inicialização de uma classe.
+  - Com poucas carriers, poucas threads presas bastam para travar o serviço. O que resta de pinning se detecta com o evento `jdk.VirtualThreadPinned` do JFR (aula 2.5).
+- **Agendamento cooperativo, sem fatiamento de tempo:** uma virtual thread só libera a carrier quando bloqueia. Um laço de CPU longo monopoliza a carrier, e com poucos núcleos pode atrasar todas as outras. O I/O de **arquivo** também bloqueia a carrier (o escalonador compensa criando carriers extras, até `jdk.virtualThreadScheduler.maxPoolSize`, padrão 256). O número de carriers vem de `jdk.virtualThreadScheduler.parallelism` (padrão: núcleos disponíveis).
+- **Virtual threads são daemon:** se só sobrarem virtual threads, a JVM encerra. No Spring Boot, se a aplicação depende delas para ficar viva (um `@Scheduled`, por exemplo), defina `spring.main.keep-alive=true`.
 - **`ThreadLocal`** continua funcionando, mas cada virtual thread tem a sua cópia: objetos grandes em `ThreadLocal` (caches por thread, um `SimpleDateFormat` reutilizado) multiplicados por milhões de threads consomem muita memória, e o truque de "reutilizar por thread" deixa de economizar alguma coisa. Prefira scoped values para contexto (aula 3.8).
 - **Trabalho de CPU** não fica mais rápido: virtual threads não criam núcleos novos, e um cálculo longo ocupa a carrier enquanto roda.
 - **Thread dumps** comuns (`jstack`) não mostram as virtual threads; use `jcmd <pid> Thread.dump_to_file -format=json` (aula 2.5).
@@ -54,12 +59,13 @@ void enviarSms(Sms sms) throws InterruptedException {
 2. Revise os pontos onde o limite de threads protegia algo sem querer: pool de conexões do banco, chamadas a parceiros com limite de taxa, uso de memória por requisição.
 3. Rode um teste de carga comparando antes e depois (latência, throughput, conexões no banco) e procure pinning no JFR.
 
-**Exercício:** crie um endpoint que chama um serviço lento (300 ms). Rode um teste de carga com Tomcat em threads de plataforma (200 threads) e depois com virtual threads. Compare throughput e latência. Em seguida adicione um limite de 20 conexões no pool do banco e observe o que acontece com virtual threads sem e com `Semaphore`.
+**Exercício:** crie um endpoint que chama um serviço lento (300 ms). Rode um teste de carga com Tomcat em threads de plataforma (200 threads) e depois com virtual threads. Compare throughput e latência. Em seguida adicione um limite de 20 conexões no pool do banco (Hikari) e observe o que acontece com virtual threads sem e com `Semaphore`: sem o `Semaphore`, milhares de virtual threads esperam por uma das 20 conexões e começam a estourar o `connectionTimeout` do Hikari (30 s por padrão); observe os erros de timeout e a métrica de threads esperando conexão (`hikaricp.connections.pending`).
 
 - [ ] Sei como virtual threads funcionam (montagem, desmontagem, carrier)
 - [ ] Sei quando ajudam e quando não (throughput versus latência, I/O versus CPU)
 - [ ] Sei limitar a concorrência sobre recursos escassos
-- [ ] Sei detectar pinning com JFR e sei o que mudou no Java 24
+- [ ] Sei detectar pinning com JFR e sei o que mudou no Java 24 (e o que continua valendo no Java 21)
+- [ ] Sei os outros cuidados: escalonamento cooperativo, threads daemon (`spring.main.keep-alive`) e pools do Spring que deixam de valer
 - [ ] Sei comparar virtual threads com programação reativa
 
 ## Tickets do projeto depois desta aula
@@ -67,6 +73,8 @@ void enviarSms(Sms sms) throws InterruptedException {
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-14 — Virtual threads with bounded database access](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-14-virtual-threads-with-bounded-database-access.md)
+
+**Versões verificadas em nov/2026:** Java 21 (virtual threads definitivas; `synchronized` ainda prende), Java 24 (JEP 491), Java 25, Spring Boot 4.2 (`spring.threads.virtual.enabled`; recomendação de Java 24+)
 
 ---
 

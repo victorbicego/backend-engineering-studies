@@ -6,7 +6,9 @@ A proposta "vamos reescrever do zero, direito desta vez" é tentadora, e quase s
 - **O alvo se move:** o negócio não para enquanto você reescreve. O sistema antigo continua recebendo mudanças, e o novo precisa alcançá-lo, numa corrida que pode não ter fim.
 - **Nenhum valor até o fim:** durante um ou dois anos, a empresa investe sem ver resultado. O projeto perde apoio, orçamento e pessoas no meio do caminho.
 - **A virada é um salto enorme:** trocar tudo de uma vez é o tipo de mudança mais arriscado que existe, e voltar atrás é quase impossível.
-- **O segundo sistema:** a tendência de colocar no sistema novo todas as ideias e generalizações que não couberam no antigo, deixando-o maior e mais complexo.
+- **O segundo sistema:** a tendência de colocar no sistema novo todas as ideias e generalizações que não couberam no antigo, deixando-o maior e mais complexo. É o "efeito do segundo sistema", descrito por Fred Brooks em *The Mythical Man-Month*.
+
+O argumento ficou clássico no artigo *Things You Should Never Do, Part I*, de Joel Spolsky (2000), que chamou a reescrita total de um dos piores erros estratégicos que uma empresa de software pode cometer.
 
 A alternativa é a **modernização incremental**: substituir o sistema em partes pequenas, cada uma entregue, medida, com valor visível e reversível. Durante a transição, o antigo e o novo convivem, e o antigo vai encolhendo até ser desligado. As próximas aulas são as técnicas que tornam isso possível.
 

@@ -29,8 +29,8 @@ O objetivo é escolher a arquitetura pelo problema, pelo time e pela organizaç�
 **Exercícios**
 
 - *Básico:* para o sistema em que você trabalha, liste os 5 atributos de qualidade mais importantes em ordem e justifique com o negócio.
-- *Intermediário:* construa o núcleo do projeto integrador como monólito modular com Spring Modulith; escreva testes que verificam que os módulos só se comunicam pelas APIs públicas e eventos, e gere a documentação dos módulos.
-- *Intermediário:* reorganize um serviço em arquitetura hexagonal, com o domínio sem nenhuma dependência do Spring ou do JPA, e verifique com ArchUnit.
+- *Intermediário:* construa um monólito modular no domínio de cobrança com Spring Modulith, como experimento em `20-architecture-styles/` (os 3 serviços da Fase 2 continuam existindo); escreva testes que verificam que os módulos só se comunicam pelas APIs públicas e eventos, e gere a documentação dos módulos.
+- *Intermediário:* reorganize um dos serviços do projeto integrador em arquitetura hexagonal, com o domínio sem nenhuma dependência do Spring ou do JPA, e verifique com ArchUnit.
 - *Avançado:* escreva uma análise de duas páginas: para o mesmo sistema, compare monólito modular, microsserviços e serverless em cada atributo de qualidade, com recomendação final e condições que mudariam a decisão.
 - *Avançado:* identifique no seu trabalho um ponto onde a arquitetura reflete (ou contradiz) a estrutura dos times e escreva a sua análise.
 
@@ -43,7 +43,7 @@ O objetivo é escolher a arquitetura pelo problema, pelo time e pela organizaç�
 
 **Recursos:** *Fundamentals of Software Architecture* (Richards e Ford, 2ª edição) — a melhor introdução; *Software Architecture: The Hard Parts* (Ford, Richards, Sadalage, Dehghani); *Building Microservices* (Sam Newman, 2ª edição); *Monolith to Microservices* (Sam Newman); documentação do Spring Modulith.
 
-**Entregável:** o núcleo modular do projeto integrador e a análise comparativa de arquiteturas no README.
+**Entregável:** pasta `20-architecture-styles/` com o monólito modular do experimento e a análise comparativa de arquiteturas no README; a decisão final sobre o projeto integrador (manter os serviços ou consolidar) fica registrada num ADR.
 
 ## 21. Domain-Driven Design
 
@@ -86,7 +86,7 @@ O objetivo é usar o conhecimento do negócio para decidir onde cortar sistemas 
 
 **Recursos:** *Learning Domain-Driven Design* (Vlad Khononov) — a introdução mais prática; *Implementing Domain-Driven Design* (Vaughn Vernon); *Domain-Driven Design* (Eric Evans, o livro azul); *Introducing EventStorming* (Alberto Brandolini); repositório ddd-crew no GitHub (modelos gratuitos de context map e canvas).
 
-**Entregável:** pasta `ddd/` com o Event Storming (imagem ou export), o context map, o glossário e o agregado com testes.
+**Entregável:** pasta `21-domain-driven-design/` com o Event Storming (imagem ou export), o context map, o glossário e o agregado com testes.
 
 ## 22. Modernização de sistemas legados
 
@@ -99,7 +99,7 @@ O objetivo é mudar sistemas grandes e críticos em etapas pequenas e reversíve
 3. **Strangler Fig:** interceptar chamadas e desviar funcionalidade por funcionalidade para o sistema novo, até o antigo poder ser desligado.
 4. **Anti-corruption layer:** traduzir o modelo legado para o seu, sem deixar ele contaminar o novo sistema.
 5. **Branch by abstraction:** trocar uma implementação interna atrás de uma abstração, com as duas convivendo.
-6. **Migração de dados:** dupla escrita, CDC do banco legado, backfill, reconciliação e verificação de paridade, corte final e plano de volta.
+6. **Migração de dados:** CDC do banco legado, eventos, backfill, reconciliação e verificação de paridade, corte final e plano de volta; dupla escrita na aplicação como a opção mais frágil.
 7. **Execução paralela:** rodar o sistema novo em modo sombra, comparando resultados com o antigo antes de virar a chave (padrão usado pelo GitHub com a biblioteca Scientist).
 8. **Decomposição de monólitos:** por onde começar (funcionalidades de borda, pouco acopladas, ou de grande valor), extrair dados junto com o código.
 9. **Dívida técnica:** classificar (deliberada, acidental), medir impacto, priorizar com o negócio.
@@ -148,8 +148,8 @@ O objetivo é conduzir com segurança o design de um sistema do zero, numa entre
 3. **Blocos de construção:** load balancers (L4 vs L7), API gateway, cache e CDN, filas e streams, bancos relacionais e NoSQL, armazenamento de objetos, busca, workers.
 4. **Padrões recorrentes:** leitura intensa vs escrita intensa, fan-out na escrita vs na leitura, geração de IDs únicos distribuídos, rate limiting, hashing consistente, processamento assíncrono com filas, consistência entre serviços.
 5. **Requisitos não funcionais na prática:** disponibilidade em "noves" e o que significa em minutos por mês, consistência forte vs eventual por funcionalidade, multi-região.
-6. **Comunicação:** pensar em voz alta, desenhar, verificar com o entrevistador, explicitar trade-offs ("escolhi X, perdendo Y, porque Z").
-7. **Nível staff:** além do desenho, falar de evolução, custo, operação, migração do sistema atual e impacto nos times.
+6. **Comunicação:** pensar em voz alta, desenhar, verificar com o entrevistador, explicitar trade-offs ("escolhi X, perdendo Y, porque Z"); nível staff: além do desenho, falar de evolução, custo, operação, migração do sistema atual e impacto nos times.
+7. **Exemplo completo:** um design de ponta a ponta (sistema de lembretes de cobrança) seguindo o método.
 
 **Erros comuns**
 
@@ -175,7 +175,7 @@ O objetivo é conduzir com segurança o design de um sistema do zero, numa entre
 
 **Recursos:** System Design Primer (GitHub, gratuito), *System Design Interview* volumes 1 e 2 (Alex Xu), blog e newsletter ByteByteGo, Hello Interview (guias gratuitos e mock interviews), blogs de engenharia de empresas (Uber, Netflix, Stripe, Zalando, Delivery Hero).
 
-**Entregável:** pasta `system-design/` com um documento e um diagrama por sistema praticado, e as anotações das mock interviews.
+**Entregável:** pasta `23-system-design/` com um documento e um diagrama por sistema praticado, e as anotações das mock interviews.
 
 ## 24. Decisões e documentação de arquitetura
 
@@ -202,7 +202,7 @@ O objetivo é tomar decisões de arquitetura de forma transparente, registrá-la
 
 **Exercícios**
 
-- *Básico:* escreva 5 ADRs para decisões já tomadas no projeto integrador (ex.: Kafka em vez de RabbitMQ, monólito modular primeiro, PostgreSQL, Outbox, Keycloak).
+- *Básico:* escreva 5 ADRs para decisões já tomadas no projeto integrador (ex.: Kafka em vez de RabbitMQ, serviços separados em vez de monólito modular, PostgreSQL, Outbox, Keycloak).
 - *Intermediário:* desenhe os níveis 1, 2 e 3 do C4 do sistema em que você trabalha usando Structurizr DSL ou Mermaid, versionados no repositório.
 - *Intermediário:* escreva 5 fitness functions para o projeto integrador (regras de dependência com ArchUnit, nenhum ciclo entre módulos, tempo máximo de resposta num teste de carga no CI).
 - *Avançado:* monte um tech radar para o seu time (adotar, experimentar, avaliar, evitar) com justificativa de cada item e apresente ao time.

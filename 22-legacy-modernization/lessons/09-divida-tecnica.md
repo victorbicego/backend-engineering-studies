@@ -1,13 +1,13 @@
 # 22.9 Dívida técnica
 
-Dívida técnica é o custo futuro de atalhos tomados no presente: como uma dívida financeira, ela cobra "juros" (cada mudança naquela área fica mais lenta e arriscada) até ser paga.
+Dívida técnica é o custo futuro de atalhos tomados no presente: como uma dívida financeira, ela cobra "juros" (cada mudança naquela área fica mais lenta e arriscada) até ser paga. A metáfora é de Ward Cunningham, que a usou originalmente para o código que não reflete mais o que o time entende do problema (e não para "código sujo de propósito"); no uso comum, virou "atalho".
 
-O **quadrante de Martin Fowler** classifica a dívida em dois eixos:
+O **quadrante de Martin Fowler** classifica a dívida em dois eixos (deliberada × inadvertida, imprudente × prudente):
 
 |  | Imprudente | Prudente |
 | --- | --- | --- |
 | **Deliberada** | "Não temos tempo para design" | "Vamos lançar agora e lidar com as consequências depois", consciente e com plano |
-| **Acidental** | "O que é arquitetura em camadas?" | "Agora sabemos como deveríamos ter feito" (aprendizado natural) |
+| **Inadvertida** | "O que é arquitetura em camadas?" | "Agora sabemos como deveríamos ter feito" (aprendizado natural) |
 
 Nem toda dívida precisa ser paga. Dívida em código que **ninguém mexe** quase não cobra juros. A dívida que importa é a que está no caminho do que o negócio quer fazer a seguir.
 
@@ -20,7 +20,9 @@ Para priorizar:
 1. **Registre** os itens num lugar visível (um quadro, issues com uma etiqueta), com a área afetada e o problema.
 2. **Estime o custo atual** de cada um: horas perdidas por mês, incidentes causados, lentidão para entregar funcionalidades naquela área, riscos de segurança ou regulatórios.
 3. **Cruze com o roadmap:** a área vai receber muitas mudanças nos próximos meses?
-4. **Pague junto com o trabalho de produto** sempre que possível ("para lançar o novo tipo de acordo, primeiro refatoramos o cálculo"), e reserve uma parte da capacidade do time (muitos times usam de 15% a 20%) para o resto.
+4. **Pague junto com o trabalho de produto** sempre que possível ("para lançar o novo tipo de acordo, primeiro refatoramos o cálculo"), e reserve uma parte da capacidade do time (uma heurística comum, sem fonte rigorosa, é 15% a 20%; ajuste ao seu caso) para o resto.
+
+Quando a dívida é de arquitetura (acoplamento entre módulos, fronteiras erradas), ela tem tratamento próprio: veja a aula 24.9.
 
 **Exercício:** monte o registro de dívida técnica do seu time com pelo menos 10 itens, com custo estimado e relação com o roadmap. Escolha os três de maior retorno e escreva a proposta para a gestão (tópico 27).
 

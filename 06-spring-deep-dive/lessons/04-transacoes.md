@@ -10,7 +10,7 @@ O `@Transactional` parece simples, mas boa parte dos bugs de dados em aplicaçõ
 | --- | --- | --- |
 | `REQUIRED` (padrão) | Entra na transação existente ou cria uma | A grande maioria dos casos |
 | `REQUIRES_NEW` | Suspende a atual e cria uma independente | Gravar auditoria ou log de tentativa mesmo se o resto falhar |
-| `NESTED` | Cria um savepoint dentro da atual | Desfazer só uma parte; funciona com o `DataSourceTransactionManager` do JDBC, mas não com o `JpaTransactionManager`, o padrão em projetos JPA |
+| `NESTED` | Cria um savepoint dentro da atual | Desfazer só uma parte, com JDBC puro (`DataSourceTransactionManager`). Com JPA, evite: o `JpaTransactionManager` lança `NestedTransactionNotSupportedException` por padrão e, mesmo habilitando `nestedTransactionAllowed`, só a conexão JDBC volta ao savepoint; o `EntityManager` não é revertido e as entidades gerenciadas continuam "sujas" |
 | `SUPPORTS` | Usa a atual se existir; senão roda sem | Leituras que funcionam com ou sem transação |
 | `MANDATORY` | Exige uma transação existente | Métodos que nunca devem ser chamados sozinhos |
 | `NOT_SUPPORTED` / `NEVER` | Roda sem transação / falha se houver uma | Casos raros |
@@ -21,13 +21,15 @@ Um cuidado com `REQUIRES_NEW`: ele usa uma **segunda conexão** do pool enquanto
 
 ## Rollback
 
-Por padrão, só acontece em exceções unchecked (`RuntimeException`) e `Error`. Exceções **checked fazem commit**, o que surpreende muita gente. Use `rollbackFor = Exception.class` se precisar. A lógica histórica é que exceções checked representariam situações "de negócio" esperadas; na prática, é mais seguro tratar qualquer exceção que sai do método como falha.
+Por padrão, só acontece em exceções unchecked (`RuntimeException`) e `Error`. Exceções **checked fazem commit**, o que surpreende muita gente. Use `rollbackFor = Exception.class` se precisar (e `noRollbackFor` para o caminho inverso: uma exceção unchecked que você quer que faça commit). A lógica histórica é que exceções checked representariam situações "de negócio" esperadas; na prática, é mais seguro tratar qualquer exceção que sai do método como falha. Outro atributo útil é o `timeout` (em segundos), que limita quanto a transação pode durar.
 
 ## Isolamento e somente leitura
 
-`@Transactional(isolation = ...)` define o nível de isolamento do banco (tópico 7). Na maioria dos casos, o padrão do banco (`READ COMMITTED` no PostgreSQL) com locks explícitos onde necessário é melhor do que subir o isolamento de forma geral.
+`@Transactional(isolation = ...)` define o nível de isolamento do banco (aula 7.4). Na maioria dos casos, o padrão do banco (`READ COMMITTED` no PostgreSQL) com locks explícitos onde necessário (aula 7.5) é melhor do que subir o isolamento de forma geral. Quando a transação falha por conflito de serialização ou por `@Version`, o Spring traduz o erro do driver para exceções como `CannotSerializeTransactionException` e `OptimisticLockingFailureException`, e a aplicação decide se repete a operação (de preferência numa transação nova, aula 6.2).
 
 **`readOnly = true`** avisa o Hibernate para não fazer dirty checking (economiza memória e CPU) e pode direcionar a consulta para uma réplica (se você configurar um roteamento de `DataSource` por esse atributo). No PostgreSQL, também abre a transação como `READ ONLY`, e qualquer escrita falha.
+
+A transação também **não atravessa threads**: o contexto transacional fica preso à thread que abriu a transação. Um `@Async`, um `CompletableFuture` ou uma thread nova que chame um método `@Transactional` abre uma transação própria, independente da chamadora (e, se a chamadora fizer rollback, o trabalho da outra thread não é desfeito).
 
 ## Onde colocar `@Transactional`
 
@@ -56,9 +58,10 @@ Dois detalhes do `@TransactionalEventListener`: se o evento for publicado **sem*
 **Exercício:** escreva testes que demonstrem: (1) uma exceção checked fazendo commit; (2) `REQUIRES_NEW` gravando auditoria mesmo com rollback da transação externa; (3) o `@TransactionalEventListener` não rodando quando a transação faz rollback.
 
 - [ ] Sei quando usar cada propagação, e o risco de `REQUIRES_NEW` com o pool
-- [ ] Sei em quais exceções acontece rollback
+- [ ] Sei em quais exceções acontece rollback (e como usar `rollbackFor`/`noRollbackFor`)
 - [ ] Sei executar ações somente após o commit
 - [ ] Sei por que capturar uma exceção não evita o `UnexpectedRollbackException`
+- [ ] Sei que a transação não atravessa threads e que `NESTED` não funciona de verdade com JPA
 - [ ] Mantenho transações curtas e sem chamadas externas
 
 ## Tickets do projeto depois desta aula
@@ -66,6 +69,8 @@ Dois detalhes do `@TransactionalEventListener`: se o evento for publicado **sem*
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-31 — Case history (audit trail of state changes)](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-31-case-history-audit-trail-of-state-changes.md)
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4.2 (vale também para 4.1), Spring Framework 7.1
 
 ---
 

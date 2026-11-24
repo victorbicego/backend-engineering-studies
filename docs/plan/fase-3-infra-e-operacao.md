@@ -48,7 +48,7 @@ O objetivo é colocar serviços Java no Kubernetes de forma estável e diagnosti
 
 ## 15. Cloud (AWS)
 
-O objetivo é desenhar e operar sistemas na AWS escolhendo os serviços certos, com segurança, alta disponibilidade e custo sob controle. A prova Solutions Architect – Associate fecha este tópico.
+O objetivo é desenhar e operar sistemas na AWS escolhendo os serviços certos, com segurança, alta disponibilidade e custo sob controle. A prova Solutions Architect – Associate fecha este tópico (confirme a versão vigente do exame em aws.amazon.com/certification antes de se inscrever).
 
 **Conceitos, na ordem de estudo**
 
@@ -72,7 +72,7 @@ O objetivo é desenhar e operar sistemas na AWS escolhendo os serviços certos, 
 
 **Exercícios**
 
-- *Básico:* crie uma conta com alertas de custo (AWS Budgets) e MFA; faça o deploy de uma aplicação simples em ECS Fargate atrás de um ALB.
+- *Básico:* crie uma conta com alertas de custo (AWS Budgets) e MFA (contas novas, desde julho de 2025, recebem créditos de até US$ 200 por até 6 meses em vez do free tier de 12 meses; NAT Gateway, ALB e RDS Multi-AZ geram custo mesmo assim, então destrua os recursos ao fim de cada sessão); faça o deploy de uma aplicação simples em ECS Fargate atrás de um ALB.
 - *Intermediário:* monte uma VPC com subnets públicas e privadas em 2 zonas; aplicação em subnets privadas, RDS Multi-AZ, acesso à internet via NAT; teste um failover do RDS e meça a indisponibilidade.
 - *Intermediário:* implemente o envio de notificações do projeto integrador com SNS → SQS → Lambda, com DLQ e retries.
 - *Avançado:* escreva policies IAM de menor privilégio para cada serviço do projeto e valide com o IAM Access Analyzer.
@@ -172,7 +172,7 @@ O objetivo é saber se o sistema está saudável do ponto de vista do usuário e
 
 **Recursos:** livro *Site Reliability Engineering* e *The Site Reliability Workbook* do Google (gratuitos online, capítulos de SLO e alertas), *Observability Engineering* (Majors, Fong-Jones, Miranda), documentação do OpenTelemetry Java.
 
-**Entregável:** pasta `observabilidade/` com a stack local, dashboards exportados, regras de alerta, SLOs documentados e o postmortem.
+**Entregável:** pasta `17-observability/` com a stack local, dashboards exportados, regras de alerta, SLOs documentados e o postmortem.
 
 ## 18. CI/CD e estratégias de entrega
 
@@ -188,7 +188,7 @@ O objetivo é entregar mudanças pequenas, várias vezes por dia se preciso, com
 6. **Estratégias de deploy:** recreate, rolling, blue-green, canary, shadow traffic; quando cada uma faz sentido.
 7. **Rollback e roll forward:** rollback automático por métricas, compatibilidade de banco entre versões (por que migrações precisam ser retrocompatíveis).
 8. **Ambientes:** quantos ambientes são realmente necessários, ambientes efêmeros por pull request.
-9. **Métricas DORA:** frequência de deploy, lead time de mudança, taxa de falha de mudança, tempo de recuperação; como medir e melhorar.
+9. **Métricas DORA:** as 5 métricas do relatório DORA (desde 2024): frequência de deploy, lead time de mudanças, taxa de falha de mudanças, tempo de recuperação de deploy com falha (antes "MTTR") e taxa de retrabalho de deploys (*deployment rework rate*); como medir e melhorar. (DORA aqui é o programa de pesquisa, não o regulamento europeu do tópico 32.)
 10. **Supply chain:** assinatura de imagens, SBOM, builds reproduzíveis em nível conceitual.
 
 **Erros comuns**
@@ -204,7 +204,7 @@ O objetivo é entregar mudanças pequenas, várias vezes por dia se preciso, com
 - *Intermediário:* adicione análise estática, verificação de dependências, build e publicação de imagem com tag pelo hash do commit e deploy automático no cluster de staging.
 - *Intermediário:* implemente feature flags (OpenFeature com um provedor simples, ou Unleash) e libere uma funcionalidade para 10% dos usuários, depois 50% e depois 100%.
 - *Avançado:* configure deploy canary com Argo Rollouts ou Flagger que promove ou reverte automaticamente com base na taxa de erro no Prometheus; quebre a versão nova de propósito e veja o rollback.
-- *Avançado:* meça as 4 métricas DORA do seu time real (mesmo que aproximadamente) e escreva uma proposta de melhoria com a métrica mais fraca.
+- *Avançado:* meça as 5 métricas DORA do seu time real (mesmo que aproximadamente) e escreva uma proposta de melhoria com a métrica mais fraca.
 
 **Perguntas de entrevista**
 
@@ -258,4 +258,4 @@ O objetivo é projetar sistemas seguros desde o início e identificar riscos em 
 
 **Recursos:** OWASP Top 10 e OWASP Cheat Sheet Series (gratuitos), *OAuth 2 in Action* (Richer e Sanso), documentação do Spring Security, *Threat Modeling: Designing for Security* (Adam Shostack).
 
-**Entregável:** pasta `seguranca/` com o threat model, os testes de controle de acesso e a configuração de Keycloak do projeto integrador.
+**Entregável:** pasta `19-security/` com o threat model, os testes de controle de acesso e a configuração de Keycloak do projeto integrador.

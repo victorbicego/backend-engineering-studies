@@ -23,9 +23,9 @@ Algumas mudanças parecem seguras e não são:
 
 ## Leitores tolerantes
 
-Para que adições sejam realmente seguras, os clientes precisam ser **leitores tolerantes**: ignorar campos desconhecidos (no Jackson, `FAIL_ON_UNKNOWN_PROPERTIES` desligado, que já é o padrão no Spring Boot) e tratar valores desconhecidos de enums com um caso padrão.
+Para que adições sejam realmente seguras, os clientes precisam ser **leitores tolerantes**: ignorar campos desconhecidos e tratar valores desconhecidos de enums com um caso padrão. No Jackson 2.x, `DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES` vem **ligado** (um campo novo causa erro) e o Spring Boot 3 o desliga; no Jackson 3, que o Spring Boot 4 usa, o padrão já é desligado (segundo o javadoc do Jackson 3). Um cliente que não é Spring Boot (um `ObjectMapper` criado à mão, ou outra linguagem) precisa configurar isso por conta própria.
 
-Na prática, com Jackson: `@JsonEnumDefaultValue` num valor como `DESCONHECIDO`, junto com `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`. Leia só os campos de que precisa e não valide a resposta inteira contra um schema rígido. Isso é **Postel's law** aplicada: seja conservador no que envia e liberal no que aceita.
+Na prática, com Jackson: `@JsonEnumDefaultValue` num valor como `DESCONHECIDO`, junto com a feature `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`, que no Jackson 2.x fica em `DeserializationFeature` e no Jackson 3 (pacote `tools.jackson`) em `EnumFeature`. Leia só os campos de que precisa e não valide a resposta inteira contra um schema rígido. Isso é **Postel's law** aplicada: seja conservador no que envia e liberal no que aceita.
 
 ## Versionando
 
@@ -44,7 +44,7 @@ Manter duas versões tem custo: duas implementações (ou uma com adaptadores), 
 O processo de descontinuação:
 
 1. Anuncie com antecedência, com data e guia de migração.
-2. Envie os headers `Deprecation` e `Sunset` (com a data de remoção) nas respostas da versão antiga.
+2. Envie os headers `Deprecation` e `Sunset` (com a data de remoção) nas respostas da versão antiga, mais um `Link` para o guia de migração. O `Deprecation` é a RFC 9745 (mar/2025) e o valor **não é texto livre**: é uma data em formato *Structured Field*, `@` seguido dos segundos Unix (`Deprecation: @1796083200`). O `Sunset` é a RFC 8594 e usa o formato de data HTTP (`Sunset: Wed, 30 Jun 2027 23:59:59 GMT`), que não pode ser anterior à data de descontinuação. O link usa `rel="deprecation"` (`Link: <https://api.empresa.de/migracao-v2>; rel="deprecation"; type="text/html"`). No Spring Framework 7, o `StandardApiVersionDeprecationHandler` envia exatamente esses headers para as versões que você marcar como descontinuadas.
 3. **Meça quem ainda usa** (métricas por cliente e por endpoint) e procure os times diretamente.
 4. Remova só quando o uso chegar a zero, ou depois do prazo combinado.
 
@@ -52,7 +52,7 @@ O passo 3 é o que separa uma descontinuação tranquila de um incidente: anúnc
 
 Para APIs públicas, com clientes desconhecidos, o uso raramente chega a zero. Defina prazos realistas (meses, não semanas), e, perto da data, considere "apagões programados": desligar a versão antiga por alguns minutos para que quem não migrou perceba antes da remoção definitiva.
 
-**Exercício:** você precisa trocar o campo `valor` (número) por `valor` como objeto `{quantia, moeda}` numa API usada por cinco serviços. Escreva o plano completo: como manter as duas formas, como medir o uso, o cronograma e a comunicação.
+**Exercício:** você precisa trocar o campo `valor` (hoje um número decimal, por exemplo `106.62`, que todos os clientes assumem ser em euros) por `valor` como objeto `{quantia, moeda}` numa API usada por cinco serviços; o número sozinho não carrega a moeda, e por isso o redesenho é necessário (lembre da aula 8.1: dinheiro nunca como ponto flutuante). Escreva o plano completo: como manter as duas formas, como medir o uso, o cronograma e a comunicação.
 
 - [ ] Sei classificar mudanças em compatíveis e incompatíveis
 - [ ] Sei o que é um leitor tolerante
@@ -65,6 +65,8 @@ Para APIs públicas, com clientes desconhecidos, o uso raramente chega a zero. D
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P2-06 — Breaking API change with versioning and deprecation](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-06-breaking-api-change-with-versioning-and-deprecation.md)
+
+**Versões verificadas em nov/2026:** Spring Framework 7 / Spring Boot 4.1, Jackson 3, RFC 9745 (Deprecation) e RFC 8594 (Sunset)
 
 ---
 

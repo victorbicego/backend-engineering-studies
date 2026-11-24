@@ -6,7 +6,7 @@ Data-oriented programming (programação orientada a dados) é um estilo de mode
 - as **variações** são hierarquias seladas (aula 1.2);
 - o **comportamento** fica em funções que fazem switch sobre esses tipos (aula 1.3).
 
-Brian Goetz, arquiteto da linguagem Java, resume os princípios assim: modele os dados de forma imutável e transparente; torne estados inválidos impossíveis de representar; valide na fronteira (no construtor); e separe as operações dos dados quando elas mudam por motivos diferentes dos dados.
+Brian Goetz, arquiteto da linguagem Java, resume os princípios no artigo "Data Oriented Programming in Java" (InfoQ, 2022): modele os dados, todos os dados e nada além dos dados; mantenha-os imutáveis; valide na fronteira (no construtor); e torne estados inválidos impossíveis de representar. A recomendação de separar as operações dos dados quando elas mudam por motivos diferentes é desta aula, não do artigo, e é desenvolvida abaixo.
 
 ## Comparando com a orientação a objetos clássica
 
@@ -52,6 +52,19 @@ Nenhum dos dois estilos é sempre melhor. Esse é um problema clássico da compu
 
 Em regras de negócio, operações novas (calcular taxa, gerar texto de notificação, validar limite, exportar para relatório, mapear para o banco) costumam aparecer bem mais do que tipos novos. Além disso, espalhar essas operações por dentro dos records misturaria lógicas de áreas diferentes no mesmo arquivo: `Cartao` passaria a conhecer taxas, textos de e-mail, regras contábeis e formatos de exportação. Com as operações fora, cada área fica num lugar próprio.
 
+### E o padrão Visitor?
+
+A solução clássica da orientação a objetos para facilitar **novas operações** é o padrão **Visitor**: cada tipo ganha um método `aceitar(Visitor v)`, e cada operação nova vira uma classe `Visitor` com um método por tipo. Funciona, mas exige muito código de infraestrutura (a interface do visitor, o `aceitar` em todo tipo, o *double dispatch*) e deixa a leitura mais indireta. Com sealed e switch, o compilador dá a mesma garantia de que nenhum tipo foi esquecido, sem essa cerimônia. É a pergunta típica de entrevista: "como você resolveria o expression problem?".
+
+| | Polimorfismo | Visitor | Sealed + switch |
+| --- | --- | --- | --- |
+| Novo tipo | Fácil | Trabalhoso (todo visitor muda) | Trabalhoso (todo switch muda; o compilador aponta) |
+| Nova operação | Trabalhoso (toda classe muda) | Fácil (um visitor novo) | Fácil (uma função nova) |
+| Código de infraestrutura | Nenhum | Alto (`aceitar`, interface do visitor) | Nenhum |
+| Tipos abertos a extensão por terceiros | Sim | Em parte | Não (a hierarquia é fechada) |
+
+Um custo a lembrar: se a hierarquia selada faz parte de uma **biblioteca** consumida por outros times, adicionar um tipo obriga os consumidores a recompilar e tratar o caso novo (aula 1.2).
+
 ## Onde ficam as funções
 
 As operações costumam ficar em:
@@ -86,7 +99,7 @@ Uma combinação que funciona bem na prática: o **agregado** (por exemplo, `Col
 
 **Exercício:** implemente as duas versões do cálculo de taxas acima. Depois adicione (a) um novo meio de pagamento e (b) uma nova operação "prazo de compensação em dias". Anote quantos arquivos você mudou em cada versão e em cada caso.
 
-- [ ] Sei explicar o "expression problem" com um exemplo
+- [ ] Sei explicar o "expression problem" com um exemplo, e comparar polimorfismo, Visitor e sealed + switch
 - [ ] Sei quando preferir orientação a dados ou a objetos
 - [ ] Consigo reescrever uma hierarquia polimórfica no estilo orientado a dados
 - [ ] Sei onde colocar as funções (utilitário estático ou bean) e quais métodos continuam no record
@@ -97,6 +110,8 @@ Uma combinação que funciona bem na prática: o **agregado** (por exemplo, `Col
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-04 — Collection case life cycle model (domain only)](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-04-collection-case-life-cycle-model-domain-only.md)
+
+**Versões verificadas em nov/2026:** Java 25 (switch com padrões e record patterns finais desde o Java 21)
 
 ---
 

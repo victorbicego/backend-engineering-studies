@@ -5,12 +5,21 @@ Phase 6 — Deep dives and the job market. Most of the code for this topic goes 
 Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
 
 ## Goal
-You can compare isolation models and their cost and risk.
+You can compare isolation models and their cost and risk. The aim is to design and operate systems that serve many customers with the same codebase, keeping data isolated, performance fair between them and operations automated.
 
 ## Lessons
 | Lesson | Subject | Code | Status |
 |--------|---------|------|--------|
-| 31.1 | | | ⬜ |
+| 31.1 | O que é multi-tenancy e por que importa | — | ⬜ |
+| 31.2 | Modelos de isolamento de dados | — | ⬜ |
+| 31.3 | O contexto do tenant | — | ⬜ |
+| 31.4 | Isolamento em tabelas compartilhadas | — | ⬜ |
+| 31.5 | Schema ou banco por tenant | — | ⬜ |
+| 31.6 | O vizinho barulhento | — | ⬜ |
+| 31.7 | Configuração e personalização por tenant | — | ⬜ |
+| 31.8 | O ciclo de vida do tenant | — | ⬜ |
+| 31.9 | Segurança e testes de isolamento | — | ⬜ |
+| 31.10 | Projeto: o projeto integrador como plataforma multi-tenant | — | ⬜ |
 
 ## Notes
 Explanations in my own words. If I cannot write it down, I have not understood it yet.

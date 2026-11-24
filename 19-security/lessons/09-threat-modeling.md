@@ -20,12 +20,19 @@ Threat modeling é pensar como um atacante **durante o design**, quando corrigir
 
 **Quanto tempo isso leva?** Para uma funcionalidade, uma sessão de uma hora com o time, um quadro e a tabela STRIDE já encontra os riscos mais importantes. Não precisa ser um documento enorme nem feito por especialistas: o valor está em pensar sistematicamente "como alguém poderia abusar disso?" antes de escrever o código. Faça de novo quando o design mudar (uma integração nova, um dado novo, um tipo de usuário novo).
 
+**Como priorizar?** "Probabilidade × impacto" é o começo: uma matriz simples (baixo, médio, alto em cada eixo) já separa o que precisa de mitigação antes do lançamento do que pode esperar. Para vulnerabilidades concretas, o CVSS e as fontes da aula 19.8 ajudam. Evite o **DREAD**, um método antigo de pontuação que a própria Microsoft abandonou por ser subjetivo demais: notas diferentes para a mesma ameaça, dependendo de quem pontua.
+
+**E a privacidade?** O STRIDE olha para segurança; o **LINDDUN** é o equivalente para ameaças à **privacidade**: vincular registros de uma pessoa (*Linking*), identificá-la, detectar a sua participação, ler dados que não deveria (*Data disclosure*), falta de transparência (*Unawareness*) e descumprimento de regras (*Non-compliance*). Num sistema de cobrança, cheio de dados pessoais e financeiros, rodar o LINDDUN no mesmo diagrama encontra problemas que o STRIDE não pega, e alimenta a análise de impacto exigida pelo GDPR (aula 19.10).
+
+**Ferramentas:** um quadro branco basta. Para manter o modelo vivo junto com o código, o **OWASP Threat Dragon** desenha o diagrama e registra as ameaças num arquivo versionável, e abordagens de *threat model as code* (como o pytm) geram o diagrama e a lista de ameaças a partir de uma descrição em código, revisada no pull request como qualquer outra mudança.
+
 **Exercício:** faça o threat model do fluxo "devedor paga uma parcela pelo portal" do projeto integrador: diagrama de fluxo de dados com as fronteiras de confiança, tabela STRIDE, e a lista priorizada de mitigações. Transforme as três mais importantes em tarefas.
 
 - [ ] Sei desenhar um diagrama de fluxo com fronteiras de confiança
 - [ ] Sei aplicar o STRIDE a um fluxo
 - [ ] Sei priorizar e transformar ameaças em tarefas
 - [ ] Faço threat modeling como uma sessão curta do time, não um documento enorme
+- [ ] Sei priorizar ameaças sem o DREAD e quando usar o LINDDUN para privacidade
 
 ## Tickets do projeto depois desta aula
 

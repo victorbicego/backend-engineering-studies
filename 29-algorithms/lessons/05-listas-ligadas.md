@@ -1,6 +1,6 @@
 # 29.5 Listas ligadas
 
-Numa lista ligada, cada nó guarda um valor e uma referência para o próximo. Inserir ou remover um nó conhecido é O(1), mas acessar a posição i é O(n). No dia a dia em Java, o `ArrayList` quase sempre é melhor que o `LinkedList` (por causa do cache da CPU); em entrevistas, listas ligadas aparecem porque testam a manipulação cuidadosa de referências.
+Numa lista ligada, cada nó guarda um valor e uma referência para o próximo. Inserir depois de um nó conhecido é O(1), mas acessar a posição i é O(n); remover um nó só é O(1) se você já tiver o anterior (numa lista simplesmente ligada, achá-lo custa O(n)). Na lista **duplamente ligada**, em que cada nó também aponta para o anterior (o `LinkedList` do Java e o LRU da aula 29.16), remover um nó conhecido é O(1). No dia a dia em Java, o `ArrayList` quase sempre é melhor que o `LinkedList` (por causa do cache da CPU); em entrevistas, listas ligadas aparecem porque testam a manipulação cuidadosa de referências.
 
 Três técnicas resolvem a maioria dos problemas:
 
@@ -38,6 +38,22 @@ boolean temCiclo(No cabeca) {
     return false;
 }
 
+// Início do ciclo (Linked List Cycle II): quando os dois se encontram, um ponteiro volta à cabeça
+// e, andando os dois de um em um, eles se encontram no início do ciclo
+No inicioDoCiclo(No cabeca) {
+    No lento = cabeca, rapido = cabeca;
+    while (rapido != null && rapido.proximo != null) {
+        lento = lento.proximo;
+        rapido = rapido.proximo.proximo;
+        if (lento == rapido) {
+            No p = cabeca;
+            while (p != lento) { p = p.proximo; lento = lento.proximo; }
+            return p;
+        }
+    }
+    return null;
+}
+
 // Intercalar duas listas ordenadas, com nó sentinela
 No intercalar(No a, No b) {
     No sentinela = new No(0), fim = sentinela;
@@ -66,9 +82,9 @@ Desenhe sempre as caixas e setas no papel (ou num comentário) antes de codifica
 
 **Por que listas ligadas caem em entrevistas, se quase não as usamos?** Porque testam manipulação cuidadosa de referências, o tipo de detalhe em que bugs aparecem (um ponteiro perdido, um laço infinito). No Java real, o `ArrayList` vence o `LinkedList` em quase tudo, até em inserções no meio para tamanhos comuns, porque os dados contíguos aproveitam o cache da CPU. Saber dizer isso numa entrevista também conta.
 
-**Problemas para praticar:** Reverse Linked List, Merge Two Sorted Lists, Linked List Cycle, Middle of the Linked List, Remove Nth Node From End of List, Reorder List, Add Two Numbers, Copy List with Random Pointer.
+**Problemas para praticar.** Núcleo (faça estes): Reverse Linked List, Merge Two Sorted Lists, Linked List Cycle, Remove Nth Node From End of List, Reorder List. Opcionais: Middle of the Linked List, Linked List Cycle II (use `inicioDoCiclo`), Add Two Numbers, Copy List with Random Pointer (dica: um `Map` do nó original para a cópia, em duas passadas; ou intercalar as cópias na própria lista).
 
-**Exercício:** resolva os problemas da lista. Para o Reorder List, combine as três técnicas (encontrar o meio, inverter a segunda metade, intercalar) e escreva testes para listas com 0, 1, 2 e 5 elementos.
+**Exercício:** resolva os problemas núcleo. Para o Reorder List, combine as três técnicas (encontrar o meio, inverter a segunda metade, intercalar) e escreva testes para listas com 0, 1, 2 e 5 elementos.
 
 - [ ] Sei usar nó sentinela e ponteiros lento e rápido
 - [ ] Sei inverter uma lista no lugar sem perder referências

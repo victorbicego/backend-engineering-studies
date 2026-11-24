@@ -6,6 +6,10 @@ import java.util.Map;
 /**
  * Classic interview question. Short version using LinkedHashMap in access order.
  * Exercise: re-implement it with a HashMap and your own doubly linked list.
+ *
+ * @implNote Not thread-safe: in access order even {@code get} changes the internal order.
+ *           Wrap it with external synchronization (or use a concurrent cache such as Caffeine)
+ *           if several threads share one instance.
  */
 public final class LruCache<K, V> {
 

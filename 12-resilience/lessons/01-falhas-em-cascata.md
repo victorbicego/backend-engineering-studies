@@ -6,7 +6,7 @@ Um cenário real e muito comum: o serviço de pagamentos chama um provedor exter
 1. Cada requisição ao serviço de pagamentos segura uma thread e uma conexão por 10 s.
 2. Com 200 threads no Tomcat e 50 requisições por segundo, todas as threads se esgotam em 4 s.
 3. O serviço de pagamentos para de responder TUDO, até endpoints que nem usam o provedor.
-4. O serviço de acordos, que chama pagamentos, passa pelo mesmo processo e também para.
+4. As threads do serviço de acordos, que chama pagamentos, ficam presas esperando a resposta; acordos esgota o próprio pool e também para.
 5. O portal do devedor, que chama acordos, também para.
 Uma lentidão num parceiro derrubou três serviços que estavam saudáveis.
 ```

@@ -14,7 +14,13 @@ Falhas comuns de injetar: derrubar um pod ou uma instância; latência ou perda 
 
 **Comece pequeno e longe da produção.** Os primeiros experimentos devem ser em testes automatizados (Toxiproxy com Testcontainers, aula 5.5) e em staging. Experimentos em produção só fazem sentido quando o time já confia nos mecanismos, com raio de impacto limitado (um pod, uma fração do tráfego), horário combinado, observação ativa e um "botão de parar". O objetivo é aprender, não causar incidentes.
 
-Ferramentas: **Toxiproxy** (latência e falhas de rede, ótimo em testes automatizados), **Chaos Monkey for Spring Boot** (ataques dentro da aplicação), **AWS Fault Injection Service**, **Chaos Mesh** e **LitmusChaos** no Kubernetes.
+Ferramentas: **Toxiproxy** (latência e falhas de rede, ótimo em testes automatizados), **Chaos Monkey for Spring Boot** (ataques dentro da aplicação; antes de adotar, confira se a versão suporta o Spring Boot 4), **AWS Fault Injection Service** (FIS), **Chaos Mesh** e **LitmusChaos** no Kubernetes.
+
+**Guardrails automáticos, não só um botão de parar.** Num experimento em produção, a pessoa que deveria apertar o botão pode estar olhando para outro painel. As ferramentas sérias têm **condições de parada**: o AWS FIS, por exemplo, interrompe o experimento sozinho quando um alarme do CloudWatch dispara (taxa de erro acima do SLO, latência p99 acima de um limite). Defina essas condições antes de começar, ligadas aos seus SLOs (aula 17.7).
+
+**Falhas maiores: zona e região.** Derrubar um pod é o começo. Os incidentes que mais doem são a perda de uma **zona de disponibilidade** inteira ou de uma dependência regional. O FIS tem cenários prontos para simular a falha de uma AZ, e um game day de recuperação de desastre testa os RTO e RPO prometidos (aula 15.10) restaurando o sistema em outra região.
+
+**No pipeline.** Os experimentos mais baratos são os que rodam sempre: testes com Toxiproxy no CI (timeout, conexão recusada, latência) garantem que um timeout esquecido ou um retry sem limite seja pego antes do deploy, e não num game day.
 
 Um **game day** é uma sessão planejada em que o time injeta falhas juntos e pratica a resposta a incidentes: quem detecta, como se comunica, onde olha, o que faz. Os achados costumam ser surpreendentes: alertas que não disparam, dashboards que não mostram o que importa, runbooks desatualizados, dependências que ninguém sabia que existiam.
 
@@ -26,6 +32,10 @@ O resultado de um experimento não é "passou" ou "falhou": é uma lista de desc
 - [ ] Conheço as ferramentas de injeção de falhas
 - [ ] Sei conduzir um game day
 - [ ] Começo experimentos em testes automatizados e staging, e só depois em produção com raio limitado
+- [ ] Defino condições de parada automáticas, ligadas aos SLOs
+- [ ] Sei testar a perda de uma zona de disponibilidade e os RTO e RPO
+
+**Versões verificadas em nov/2026:** Toxiproxy 2.x (módulo do Testcontainers 2), AWS FIS, Chaos Mesh 2.x
 
 ## Tickets do projeto depois desta aula
 

@@ -17,6 +17,10 @@ Com números:  "A refatoração do módulo de acordos leva cerca de 6 semanas de
                investimento em cerca de 4 meses e reduzir os incidentes da área (4 no semestre)."
 ```
 
+**Como chegar nos "4 meses"?** Pela fórmula do *payback*: `payback = custo da mudança ÷ benefício mensal`. No exemplo (números ilustrativos): a mudança custa 12 pessoa-semanas (6 semanas × 2 pessoas), cerca de 3 pessoa-meses. Se o lead time cai de 18 para 11 dias e o time entrega 2 funcionalidades por mês nessa área, o ganho é de cerca de 14 dias de trabalho de uma pessoa por mês, mais os incidentes evitados (4 no semestre, cerca de 2 horas de indisponibilidade e de trabalho de resposta cada). Convertendo tudo em pessoa-mês, o benefício mensal fica em torno de 0,75 pessoa-mês, e 3 ÷ 0,75 = 4 meses. A conta é aproximada, mas qualquer pessoa pode contestar cada premissa, e é isso que a torna útil.
+
+**Quanto custa uma pessoa?** Use o **custo total do empregador**, não o salário líquido nem o bruto: na Alemanha, os encargos patronais e os custos indiretos (equipamento, escritório, benefícios) costumam acrescentar algo na faixa de 20% a 30% ou mais sobre o salário bruto (regra de bolso; não é medida). Peça ao gestor ou ao financeiro a faixa de custo por pessoa-mês usada internamente; ela quase sempre existe.
+
 Custo por transação também ajuda decisões de produto: "cada carta impressa custa X; cada SMS, Y; cada e-mail, praticamente zero. Mudar a ordem da régua para começar pelo digital reduz o custo por caso em Z".
 
 **Não é estranho calcular quanto custa o meu tempo?** Pode parecer, mas é o que torna comparações justas. "Vamos construir nosso próprio sistema de feature flags, é só um mês" parece barato até se somar o mês de duas pessoas, mais a manutenção dos anos seguintes, e comparar com uma assinatura (aula 27.6). Não precisa de precisão: a ordem de grandeza já muda muitas decisões.
@@ -26,6 +30,7 @@ Custo por transação também ajuda decisões de produto: "cada carta impressa c
 - [ ] Sei estimar o custo mensal e por transação de um serviço
 - [ ] Considero custo de pessoas e de oportunidade nas propostas
 - [ ] Uso o custo de pessoas em ordem de grandeza para comparar opções
+- [ ] Sei calcular o payback de uma proposta técnica (custo da mudança ÷ benefício mensal)
 
 ---
 

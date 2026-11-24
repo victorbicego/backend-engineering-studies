@@ -1,6 +1,6 @@
 # 10.1 As falácias da computação distribuída
 
-Em 1994, engenheiros da Sun Microsystems listaram oito suposições falsas que quase todo desenvolvedor faz, sem perceber, ao escrever código que conversa pela rede. Cada uma gera um tipo conhecido de bug:
+As "oito falácias da computação distribuída" são suposições falsas que quase todo desenvolvedor faz, sem perceber, ao escrever código que conversa pela rede. As sete primeiras foram listadas por Peter Deutsch, na Sun Microsystems, em 1994; a oitava (a rede é homogênea) foi acrescentada por James Gosling por volta de 1997. Cada uma gera um tipo conhecido de bug:
 
 | Falácia | Bug típico |
 | --- | --- |

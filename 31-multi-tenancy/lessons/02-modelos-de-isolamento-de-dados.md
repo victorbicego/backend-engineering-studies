@@ -5,10 +5,10 @@ Há três modelos principais, do mais isolado ao mais compartilhado:
 | Modelo | Como funciona | Vantagens | Desvantagens |
 | --- | --- | --- | --- |
 | Banco por tenant (silo) | Cada tenant tem o seu banco (ou cluster) | Isolamento forte; backup, restauração e exclusão por tenant triviais; desempenho independente; atende exigências contratuais rígidas | Caro; muitos bancos para operar e migrar; conexões multiplicadas |
-| Schema por tenant | Um banco, um schema (namespace) por tenant | Isolamento razoável; restauração e exclusão por schema | Migrações repetidas em centenas de schemas; limites práticos com milhares de tenants |
+| Schema por tenant | Um banco, um schema (namespace) por tenant | Isolamento razoável; restauração e exclusão por schema | Migrações repetidas em centenas de schemas; limites práticos com milhares de tenants (o catálogo do banco cresce com tabelas × schemas, e `pg_dump`, autovacuum e migrações passam a percorrer tudo isso) |
 | Tabela compartilhada (pool) | Todos os dados nas mesmas tabelas, com uma coluna `tenant_id` | Mais barato e simples de operar; escala para milhares de tenants | Isolamento depende de cada consulta filtrar corretamente; vizinho barulhento no banco; restaurar um só tenant é difícil |
 
-Na prática, muitas empresas usam um **modelo híbrido por camadas** (tiers): a maioria dos tenants em tabelas compartilhadas, e os clientes grandes, ou com exigências contratuais e regulatórias de isolamento (um banco, por exemplo), em bancos próprios. O código é o mesmo; muda para onde os dados de cada tenant são roteados.
+Na prática, muitas empresas usam um **modelo híbrido por camadas** (tiers): a maioria dos tenants em tabelas compartilhadas, e os clientes grandes, ou com exigências contratuais e regulatórias de isolamento (um banco, por exemplo), em bancos próprios. O código é o mesmo; muda para onde os dados de cada tenant são roteados. Duas extensões para conhecer: uma **pilha (célula) completa por tenant ou por grupo de tenants** (*cell-based*), que limita o raio de impacto de uma falha e leva o isolamento além do banco, ao custo de operar várias cópias; e, se a tabela compartilhada passar do que uma instância aguenta, o **sharding por `tenant_id`** (por exemplo com a extensão Citus), que mantém os dados de um tenant juntos num mesmo nó.
 
 A escolha depende de: número de tenants (dezenas ou dezenas de milhares?), diferença de tamanho entre eles, exigências contratuais e regulatórias, necessidade de restaurar ou apagar um tenant isoladamente, e custo.
 

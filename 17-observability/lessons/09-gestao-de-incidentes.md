@@ -7,6 +7,19 @@ Durante um incidente, organização vale mais que heroísmo individual:
 - O objetivo número um é **mitigar**, não encontrar a causa raiz: rollback do último deploy, desligar uma feature flag, escalar, desviar tráfego, ativar um fallback. A investigação profunda vem depois que os usuários pararam de sofrer.
 - Registre a **linha do tempo** enquanto acontece (num canal dedicado), com horários: vai ser essencial no postmortem.
 
+**Quão grave é?** Combine níveis de **severidade** antes do primeiro incidente, para que ninguém precise discutir na hora quem acordar. Um exemplo:
+
+| Nível | Critério | Resposta |
+|---|---|---|
+| SEV1 | jornada crítica fora para muitos usuários (ninguém consegue pagar), dados expostos ou corrompidos | chamar o on-call na hora, a qualquer hora; incident commander; comunicação a cada 30 min; postmortem obrigatório |
+| SEV2 | jornada crítica degradada ou fora para parte dos usuários (um provedor, um credor) | on-call na hora em horário comercial, ou se piorar; postmortem obrigatório |
+| SEV3 | problema com contorno, sem impacto relevante para usuários | próximo dia útil; postmortem opcional |
+| SEV4 | incômodo interno | backlog normal |
+
+**On-call sustentável.** O plantão é uma rotação (uma semana por pessoa, com passagem de turno documentada: o que está aberto, o que está estranho), com regras para não esgotar ninguém: compensação pelo plantão, folga depois de uma noite acordado, e o número de chamadas fora do horário acompanhado como uma métrica do time. Muitos alertas noturnos são uma dívida a pagar, não uma característica do sistema (aula 17.8). Dois números ajudam a acompanhar a evolução: o **MTTD** (tempo médio até detectar) e o **MTTR** (tempo médio até restaurar o serviço); o postmortem do exemplo tem um MTTD de 6 minutos e um MTTR de 47.
+
+**Comunicação para fora.** Para incidentes que os usuários percebem, uma **página de status** pública (ou para os credores) evita uma enxurrada de chamados e mostra transparência. E alguns incidentes têm prazo legal: um vazamento de dados pessoais precisa ser notificado à autoridade de proteção de dados em até **72 horas** (GDPR, aula 19.10), e empresas do setor financeiro na UE têm prazos próprios para incidentes graves de TIC (DORA), assim como setores cobertos pela NIS2. O runbook de incidentes precisa dizer quem decide e quem notifica.
+
 **Por que mitigar antes de entender?** Porque cada minuto de investigação com o sistema quebrado é um minuto de usuários afetados (e de error budget consumido). Se o problema começou logo depois de um deploy, o rollback quase sempre é a primeira ação, mesmo sem ter certeza de que o deploy é a causa: ele é rápido, de baixo risco, e elimina uma hipótese. A causa raiz continua sendo investigada, com calma, depois.
 
 Depois, um **postmortem sem culpados**:
@@ -17,7 +30,7 @@ Depois, um **postmortem sem culpados**:
 ## Resumo
 Das 14h05 às 14h52, 38% dos pagamentos SEPA falharam (cerca de 2.100 pagamentos; 47 minutos).
 ## Impacto
-Devedores viram erro no portal; 12% tentaram de novo e conseguiram após a correção; SLO mensal: 60% do budget consumido.
+Devedores viram erro no portal; 12% tentaram de novo e conseguiram após a correção. SLO de pagamentos (99,9% em 30 dias): cerca de 41% do budget mensal consumido (38% de falhas por 47 minutos equivalem a ~18 minutos de falha total, contra 43 minutos permitidos).
 ## Linha do tempo
 14h02 deploy da versão 3f9a2c1 · 14h05 primeiros erros · 14h11 alerta de burn rate · 14h19 correlação com o deploy · 14h24 rollback iniciado · 14h52 taxa de erro normalizada
 ## Causas contribuintes
@@ -42,6 +55,8 @@ Devedores viram erro no portal; 12% tentaram de novo e conseguiram após a corre
 - [ ] Sei priorizar mitigação antes de causa raiz
 - [ ] Sei escrever um postmortem sem culpados
 - [ ] Sei por que um incidente tem várias causas contribuintes, e não uma causa raiz
+- [ ] Sei definir níveis de severidade, organizar um on-call sustentável e acompanhar MTTD e MTTR
+- [ ] Sei quando um incidente exige notificação regulatória (GDPR, DORA)
 
 ## Tickets do projeto depois desta aula
 

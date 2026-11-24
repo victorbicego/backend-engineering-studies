@@ -10,7 +10,9 @@ Uma **RFC** (request for comments) é um design doc aberto para a organização 
 
 Decidir por escrito tem vantagens reais: inclui pessoas de outros fusos e as mais introvertidas, que raramente falam em reuniões grandes; obriga o autor a ser claro e completo; deixa um histórico consultável; e permite que mais pessoas contribuam sem que todos precisem estar na mesma sala. É especialmente valorizado em empresas internacionais de Berlim.
 
-**E se ninguém comentar?** Silêncio não é aprovação. Procure os revisores mais importantes diretamente ("Lena, preciso da sua opinião sobre a seção de impacto até quinta"), e combine que, sem objeções até o prazo, a proposta segue. O prazo explícito transforma o silêncio numa decisão consciente, em vez de uma surpresa depois.
+**E se ninguém comentar?** Silêncio não é aprovação **se não houver um prazo combinado**. Procure os revisores mais importantes diretamente ("Lena, preciso da sua opinião sobre a seção de impacto até quinta"). Com o prazo escrito no topo do documento, pode-se usar o **consenso tácito** (*lazy consensus*, termo vindo de projetos open source): "sem objeções até o prazo, a proposta segue". O prazo explícito transforma o silêncio numa decisão consciente, em vez de uma surpresa depois. O consenso tácito **não vale** para mudanças de segurança, de dados pessoais ou financeiros, ou irreversíveis: nesses casos, peça aprovação explícita de quem responde pelo tema (segurança, DPO, dono dos dados).
+
+**Onde fazer a revisão por escrito?** Um **pull request** num repositório de documentos (Markdown) dá histórico, revisão linha a linha e aprovação formal, ótimo para quem vive no Git; o **Google Docs** (ou similar) facilita comentários de pessoas não técnicas e a edição em conjunto; o **Confluence** (ou wiki) é bom para descoberta e para manter documentos vivos, mas o fluxo de comentários e de aprovação é mais fraco. Escolha uma ferramenta por organização e deixe o status e o prazo visíveis.
 
 ```text
 Resposta a um comentário (exemplo):
@@ -26,7 +28,7 @@ Resposta:   "Boa pergunta. Consideramos (seção 'Alternativas', item 3). O prob
 
 - [ ] Sei conduzir uma RFC com prazo, revisores e decisão
 - [ ] Sei responder a comentários de forma construtiva
-- [ ] Sei lidar com uma RFC sem comentários
+- [ ] Sei lidar com uma RFC sem comentários, e quando o consenso tácito não se aplica
 
 ---
 

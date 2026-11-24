@@ -17,44 +17,52 @@ Ver o teste falhar antes protege contra o teste que sempre passa: uma asserção
 Um exemplo curto de como o ciclo evolui:
 
 ```java
+// Helper dos testes: Dinheiro multa(String valorDaDivida, int diasDeAtraso)
+
 // Ciclo 1 - vermelho: dívida sem atraso não tem multa
-@Test void sem_atraso_sem_multa() { assertThat(multa("1000.00", 0)).isEqualByComparingTo("0.00"); }
+@Test void sem_atraso_sem_multa() { assertThat(multa("1000.00", 0)).isEqualTo(Dinheiro.euros("0.00")); }
 // verde: return Dinheiro.ZERO;
 
 // Ciclo 2 - vermelho: com atraso, multa de 2%
-@Test void com_atraso_multa_de_2_porcento() { assertThat(multa("1000.00", 5)).isEqualByComparingTo("20.00"); }
-// verde: return dias > 0 ? valor.multiplicar("0.02") : Dinheiro.ZERO;
+@Test void com_atraso_multa_de_2_porcento() { assertThat(multa("1000.00", 5)).isEqualTo(Dinheiro.euros("20.00")); }
+// verde: return dias > 0 ? valor.multiplicar(new BigDecimal("0.02")) : Dinheiro.ZERO;
 
 // Ciclo 3 - vermelho: a multa tem um teto de 50 euros
-@Test void multa_limitada_a_50_euros() { assertThat(multa("10000.00", 5)).isEqualByComparingTo("50.00"); }
+@Test void multa_limitada_a_50_euros() { assertThat(multa("10000.00", 5)).isEqualTo(Dinheiro.euros("50.00")); }
 // verde: aplicar o mínimo entre 2% e 50; refatorar: extrair constantes com nomes do negócio
 ```
+
+`Dinheiro` é um record (aula 1.1), então `isEqualTo` compara valor e moeda, e a escala já vem normalizada para duas casas: `0.00` e `0` são o mesmo valor.
+
+Repare no que o exemplo mostra sobre o método. Antes do primeiro ciclo, vale escrever uma **lista de testes** (um rascunho dos comportamentos que faltam: sem atraso, com atraso, teto, valor mínimo, moeda diferente) e riscar um por vez, em vez de tentar desenhar tudo de uma vez. O ciclo 1 usa o "**finja até conseguir**" (*fake it till you make it*): devolver uma constante é válido até o próximo teste obrigar a generalizar. A **triangulação** é isso: dois exemplos (5 dias e 0 dias) forçam a regra a deixar de ser uma constante. E os passos devem ser pequenos (*baby steps*): se um ciclo demora mais que alguns minutos, o teste escolhido é grande demais.
 
 ## O passo mais esquecido
 
 O passo de refatorar é o que mais se pula, e é onde o design melhora. Sem ele, o TDD produz código que passa nos testes mas é uma sequência de `if`s acumulados. Refatore também os testes: extraia builders (aula 5.3), elimine duplicação, melhore os nomes.
 
-## Duas escolas
+## Dois eixos que costumam ser confundidos
 
-- **De dentro para fora (clássica):** começa pelas regras do domínio e vai montando as camadas de cima. Combina com a escola clássica de testes (aula 5.2) e produz poucos mocks.
-- **De fora para dentro (Londres, "outside-in"):** começa por um teste de aceitação do caso de uso (por exemplo, a requisição HTTP), e vai descendo, usando mocks para as colaborações ainda não implementadas. Ajuda a descobrir as interfaces necessárias, mas gera mais testes acoplados à implementação.
+Há duas perguntas diferentes, e as respostas se combinam de várias maneiras:
 
-Na prática, muitas pessoas combinam: um teste de aceitação de fora para guiar o objetivo, e TDD clássico para o domínio.
+- **Por onde começar o design?** *De dentro para fora* começa pelas regras do domínio e vai montando as camadas por cima. *De fora para dentro* (*outside-in*) começa por um teste de aceitação do caso de uso (por exemplo, a requisição HTTP) e vai descendo; ajuda a descobrir as interfaces necessárias.
+- **O que se substitui por dublê?** A escola *clássica* (Detroit) só substitui as dependências externas e compartilhadas; a escola de *Londres* (mockist) mocka as colaborações de cada classe (aula 5.2).
+
+Os eixos andam correlacionados: o estilo outside-in costuma vir junto com mocks, porque as colaborações ainda não implementadas precisam de um dublê, e isso gera mais testes acoplados à implementação. Mas não são a mesma coisa: dá para fazer outside-in usando colaboradores reais (e o teste de aceitação inicial costuma ser assim), e dá para fazer de dentro para fora usando mocks. Na prática, muitas pessoas combinam: um teste de aceitação de fora para guiar o objetivo, e TDD clássico para o domínio. Quando o teste de aceitação é escrito em linguagem de negócio, com exemplos que o cliente valida, chama-se ATDD ou BDD; a ferramenta muda, o ciclo é o mesmo.
 
 ## Onde rende e onde não rende
 
-TDD rende mais em regras de negócio complexas e na **correção de bugs**: comece sempre com um teste que reproduz o bug; ele falha, você corrige, ele passa, e o bug nunca volta sem ser detectado. Rende menos em código exploratório (quando você ainda não sabe o que quer) e em código de pura integração. Não precisa ser religioso: o importante é ter testes bons, escritos antes ou logo depois.
+TDD rende mais em regras de negócio complexas e na **correção de bugs**: comece sempre com um teste que reproduz o bug; ele falha, você corrige, ele passa, e o bug nunca volta sem ser detectado. Rende menos em código exploratório (quando você ainda não sabe o que quer) e em código de pura integração. Não precisa ser religioso: o importante é ter testes bons, escritos antes ou logo depois. O debate "TDD morreu?" (de 2014, entre Kent Beck, Martin Fowler e David Heinemeier Hansson) girou justamente em torno disso: do rigor do ciclo e do quanto ele distorce o design, e não da utilidade de ter testes.
 
 Para código exploratório, uma prática comum é o **spike**: escreva um protótipo descartável para aprender (como a API externa responde, qual biblioteca funciona), jogue fora e reescreva com testes quando souber o que quer.
 
-**TDD deixa o desenvolvimento mais lento?** No início de uma funcionalidade, um pouco. Mas o tempo gasto depurando e corrigindo regressões cai bastante, e os testes já estão prontos no fim, em vez de virarem "dívida" que nunca é paga. O ganho é maior quanto mais tempo o código vive e quanto mais complexa é a regra.
+**TDD deixa o desenvolvimento mais lento?** No início de uma funcionalidade, um pouco. A evidência empírica é favorável, mas moderada e variável: um estudo clássico com quatro equipes industriais (Nagappan e outros, 2008) relatou entre 15% e 35% a mais de tempo inicial e entre 40% e 90% menos defeitos antes do lançamento, enquanto meta-análises posteriores encontram efeitos menores e muito dependentes do contexto (experiência da equipe, tipo de código, como o TDD é praticado). O ganho tende a ser maior quanto mais tempo o código vive e quanto mais complexa é a regra, e os testes já estão prontos no fim, em vez de virarem "dívida" que nunca é paga.
 
 **Exercício:** implemente com TDD estrito a regra de cálculo de encargos de uma dívida (juros diários, multa com teto, desconto por pagamento antecipado, isenção para valores abaixo de 10 euros), fazendo um commit a cada ciclo verde. Depois revise o histórico e veja como o design surgiu.
 
-- [ ] Sei executar o ciclo vermelho-verde-refatorar
+- [ ] Sei executar o ciclo vermelho-verde-refatorar, com lista de testes, triangulação e passos pequenos
 - [ ] Começo toda correção de bug com um teste que reproduz o problema
-- [ ] Sei quando TDD rende mais e quando rende menos
-- [ ] Sei a diferença entre TDD de dentro para fora e de fora para dentro
+- [ ] Sei quando TDD rende mais e quando rende menos, e o que a evidência empírica diz
+- [ ] Sei a diferença entre TDD de dentro para fora e de fora para dentro, e que isso é outro eixo em relação a clássica × Londres
 - [ ] Não pulo o passo de refatorar
 
 ## Tickets do projeto depois desta aula

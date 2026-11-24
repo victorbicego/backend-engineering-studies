@@ -50,6 +50,8 @@ class Trie {
 }
 ```
 
+Custo de memória: um `HashMap<Character, Trie>` por nó é flexível (qualquer alfabeto), mas pesado (um mapa e objetos `Character` por nó). Para palavras só com letras minúsculas, `Trie[] filhos = new Trie[26]` (índice `c - 'a'`) usa menos memória por nó e é mais rápido.
+
 **Manipulação de bits** aparece menos em entrevistas de backend, mas alguns truques são clássicos e aparecem em código real (flags de permissões, máscaras, hashes):
 
 | Operação | Resultado |
@@ -79,15 +81,17 @@ for (int mascara = 0; mascara < (1 << n); mascara++) {
 }
 ```
 
+Os outros problemas de bits da lista seguem a mesma ideia: **Number of 1 Bits** é `Integer.bitCount(x)`, ou repetir `x &= x - 1` contando quantas vezes até zerar; **Counting Bits** (bits 1 de 0 a n) usa a recorrência `bits[i] = bits[i >> 1] + (i & 1)`; **Missing Number** (0 a n com um faltando) é o XOR de todos os índices e valores, que cancela os pares e deixa o faltante; **Reverse Bits** é repetir 32 vezes: `resultado = (resultado << 1) | (x & 1); x >>>= 1`.
+
 No Java, lembre que `int` tem 32 bits com sinal: `>>` propaga o sinal e `>>>` preenche com zeros; para máscaras com mais de 31 bits, use `long` e `1L << k`.
 
-**Trie ou `TreeMap` para prefixos?** Para buscar por prefixo, um `TreeMap<String, ...>` com `subMap(prefixo, prefixo + '\uffff')` resolve muitos casos com uma estrutura pronta. A trie compensa quando há muitas consultas de prefixo sobre muitas palavras, quando é preciso caminhar caractere por caractere (como no Word Search II), ou quando o problema pede a estrutura explicitamente. Em produção, para buscar nomes de devedores, um índice no banco (aula 13.8) costuma ser a resposta certa.
+**Trie ou `TreeMap` para prefixos?** Para buscar por prefixo, um `TreeMap<String, ...>` com `subMap(prefixo, prefixo + '\uffff')` resolve muitos casos com uma estrutura pronta. A trie compensa quando há muitas consultas de prefixo sobre muitas palavras, quando é preciso caminhar caractere por caractere (como no Word Search II), ou quando o problema pede a estrutura explicitamente. O truque do `'\uffff'` falha se alguma chave contiver esse caractere, e a ordem de um `TreeMap<Character>` ou `TreeMap<String>` é a dos códigos Unicode, não a alfabética do idioma: com nomes alemães, "Ärger" vem depois de "Zahn". Para ordenar de acordo com o locale, use `java.text.Collator` ao exibir ou ordenar os resultados. Em produção, para buscar nomes de devedores, um índice no banco (aulas 7.2, para prefixos com B-tree, e 13.8, para busca textual) costuma ser a resposta certa.
 
 **`>>` ou `>>>`?** O `>>` preserva o sinal (números negativos continuam negativos); o `>>>` preenche com zeros. Para calcular o meio de dois índices sem overflow, `(lo + hi) >>> 1` funciona porque trata a soma estourada como um número sem sinal.
 
-**Problemas para praticar:** Implement Trie (Prefix Tree), Design Add and Search Words Data Structure, Word Search II (difícil), Single Number, Number of 1 Bits, Counting Bits, Missing Number, Reverse Bits.
+**Problemas para praticar.** Núcleo (faça estes): Implement Trie (Prefix Tree), Design Add and Search Words Data Structure, Single Number, Counting Bits. Opcionais: Number of 1 Bits, Missing Number, Reverse Bits, Word Search II (difícil: trie mais backtracking, da aula 29.9).
 
-**Exercício:** resolva os problemas da lista. Implemente um autocompletar de nomes de devedores com a trie acima, que devolve no máximo 10 sugestões em ordem alfabética (troque o `HashMap` por um `TreeMap` nos filhos e explique por que isso resolve a ordenação).
+**Exercício:** resolva os problemas núcleo. Implemente um autocompletar de nomes de devedores com a trie acima, que devolve no máximo 10 sugestões em ordem alfabética (troque o `HashMap` por um `TreeMap` nos filhos e explique por que isso resolve a ordenação, e por que, para nomes com acentos, ainda seria preciso um `Collator`).
 
 - [ ] Sei implementar uma trie com busca por prefixo
 - [ ] Conheço os truques de bits mais comuns e os operadores de deslocamento do Java

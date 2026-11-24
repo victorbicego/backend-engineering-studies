@@ -21,9 +21,9 @@ class LegadoAcordoAdapter implements AcordoGateway {
     public Optional<Acordo> buscar(AcordoId id) {
         var dto = legadoClient.consultarRV(id.valor());       // "RV" = Ratenvereinbarung, o nome antigo para acordo
         if (dto == null || "X".equals(dto.flgExcl())) return Optional.empty();   // registros "excluídos" têm flag X
-        return Optional.of(new Acordo(
+        return Optional.of(Acordo.reconstituir(                // fábrica que remonta o agregado a partir de dados já validados
             id,
-            Dinheiro.euros(dto.vlrTot().movePointLeft(2)),     // o legado guarda centavos como inteiro
+            Dinheiro.euros(BigDecimal.valueOf(dto.vlrTot(), 2)),   // o legado guarda centavos como long
             traduzirStatus(dto.stCd()),
             LocalDate.parse(dto.dtIni(), DateTimeFormatter.BASIC_ISO_DATE)));   // "20261007"
     }
@@ -38,13 +38,18 @@ class LegadoAcordoAdapter implements AcordoGateway {
 
 A ACL concentra num único lugar, bem testado, todo o conhecimento sobre as peculiaridades do legado. Quando o legado for desligado (ou trocado por outro), apenas essa camada muda ou é removida. Ela também é o lugar certo para registrar métricas sobre a qualidade dos dados recebidos (quantos status desconhecidos, quantos campos vazios).
 
+**A ACL é mais que um Adapter.** No *Domain-Driven Design* de Evans, ela se compõe de uma **fachada** (uma interface simples sobre o legado), um **adaptador** (que chama o legado do jeito dele) e um **tradutor** (que converte entre os dois modelos). O código acima junta os três numa classe só, o que basta para um exemplo pequeno.
+
+**Escrita e resiliência.** O exemplo só lê (legado → novo), mas a metade difícil é a escrita (novo → legado): o tradutor precisa fazer o caminho inverso, e o legado pode ter validações e efeitos colaterais próprios (um cadastro de acordo que dispara cartas, por exemplo). Além disso, a ACL é um **acoplamento síncrono**: se o legado fica lento ou fora do ar, o sistema novo sofre junto. Aplique timeout, circuit breaker e retry com cuidado (tópico 12) e decida, para cada operação, o que fazer com o legado indisponível: responder com um dado em cache, enfileirar a escrita para depois, ou falhar com uma mensagem clara.
+
 **Por que falhar alto com um status desconhecido?** Porque adivinhar ("se não reconheço, trato como ativo") cria dados errados silenciosamente no sistema novo, e eles se espalham por relatórios, cobranças e eventos antes que alguém perceba. Falhar com uma exceção clara (e uma métrica) torna o problema visível na primeira ocorrência, e a correção é acrescentar o mapeamento que faltava. Para casos em que parar o fluxo é pior, a alternativa é um estado explícito (`DESCONHECIDO`) tratado como tal, nunca um valor real escolhido por palpite.
 
-**Exercício:** implemente uma ACL entre o serviço novo de acordos e o legado simulado do exercício anterior, com testes para cada tradução e para os casos estranhos (status desconhecido, campos vazios, formatos de data antigos).
+**Exercício:** implemente uma ACL entre o serviço novo de acordos e o legado simulado do exercício anterior, com testes para cada tradução e para os casos estranhos (status desconhecido, campos vazios, formatos de data antigos, legado fora do ar).
 
 - [ ] Sei implementar uma anti-corruption layer
 - [ ] Sei concentrar e testar o conhecimento sobre o legado na ACL
 - [ ] Sei por que a ACL deve falhar alto com valores desconhecidos
+- [ ] Sei tratar a escrita (novo → legado) e o legado indisponível
 
 ## Tickets do projeto depois desta aula
 

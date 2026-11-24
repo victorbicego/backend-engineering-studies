@@ -1,6 +1,6 @@
 # 29.1 Como as entrevistas de código funcionam
 
-Uma rodada típica dura de 45 a 60 minutos, num editor compartilhado (CoderPad, HackerRank, CodeSignal) ou às vezes no próprio IntelliJ com compartilhamento de tela. Você recebe um ou dois problemas, normalmente sem poder rodar o código ou com testes limitados. Algumas empresas trocam isso por um exercício para casa ou por uma tarefa mais próxima do dia a dia ("implemente este endpoint", "encontre o bug"), mas as empresas grandes de Zurique quase sempre têm pelo menos uma rodada no formato clássico.
+Uma rodada típica dura de 45 a 60 minutos, num editor compartilhado (CoderPad, HackerRank, CodeSignal) ou às vezes no próprio IntelliJ com compartilhamento de tela. Você recebe um ou dois problemas, normalmente sem poder rodar o código ou com testes limitados. Algumas empresas trocam isso por um exercício para casa ou por uma tarefa mais próxima do dia a dia ("implemente este endpoint", "encontre o bug"), mas muitas empresas grandes na Alemanha e na Suíça ainda mantêm pelo menos uma rodada no formato clássico (confirme o formato com o recrutador). Os formatos mudam rápido: há rodadas em pair programming, de depuração ou de refatoração, e a política sobre IA varia de empresa para empresa. Pergunte antes da entrevista se pode usar IA e a IDE, e quais versão e linguagem do Java o editor oferece.
 
 O entrevistador avalia quatro coisas, e a solução final é só uma delas:
 
@@ -44,7 +44,7 @@ int[] doisSomandoAlvo(int[] nums, int alvo) {
 
 Fale em voz alta durante todo o processo. Silêncio de cinco minutos é o pior cenário: o entrevistador não consegue ajudar nem avaliar o seu raciocínio. Se travar, diga o que está pensando ("estou tentando evitar o segundo laço; o que eu preciso saber em cada passo é...").
 
-**Por que algoritmos, se no dia a dia eu uso Spring e banco?** Porque é um jeito padronizado (e imperfeito) de as empresas avaliarem raciocínio, código e comunicação em 45 minutos, com o mesmo problema para todos os candidatos. Os padrões também aparecem no trabalho mais do que parece: um `contains` numa lista dentro de um laço, um cache LRU, uma fila de prioridade de tarefas, um grafo de dependências. Para nível sênior e staff, o peso costuma ser menor que o do system design, mas um resultado ruim aqui ainda pode eliminar.
+**Por que algoritmos, se no dia a dia eu uso Spring e banco?** Porque é um jeito padronizado (e imperfeito) de as empresas avaliarem raciocínio, código e comunicação em 45 minutos, com o mesmo problema para todos os candidatos. Os padrões também aparecem no trabalho mais do que parece: um `contains` numa lista dentro de um laço, um cache LRU, uma fila de prioridade de tarefas, um grafo de dependências. Os problemas deste tópico têm solução de referência no módulo `29-algorithms` apenas para dois casos (`TwoSum` e `LruCache`); o restante dos trechos está nas aulas, e você os transforma em classes com testes conforme pratica. Para nível sênior e staff, o peso costuma ser menor que o do system design, mas um resultado ruim aqui ainda pode eliminar.
 
 **E se eu não resolver por completo?** Muitas vezes, uma solução de força bruta correta, bem explicada, com a ideia da otimização descrita e a complexidade certa, é avaliada melhor que uma solução ótima escrita em silêncio e com bugs. O processo conta.
 

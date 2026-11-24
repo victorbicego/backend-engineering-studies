@@ -3,23 +3,53 @@
 ```yaml
 # .github/workflows/ci.yml
 name: ci
-on: [push, pull_request]
-permissions: { contents: read, packages: write }   # mínimo necessário para o token
+on:
+  push: { branches: [main] }   # PRs rodam só pelo evento pull_request, sem execução dupla
+  pull_request:
+permissions: {}                 # nada por padrão; cada job pede só o que precisa
+concurrency:                    # um novo push cancela a execução anterior da mesma branch
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # em main, nunca cancela
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '21', cache: maven }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
       - run: ./mvnw -B verify          # compila, testes unitários e de integração
-      - run: ./mvnw -B spring-boot:build-image -Dspring-boot.build-image.imageName=ghcr.io/empresa/cobranca:${{ github.sha }}
-      - if: github.ref == 'refs/heads/main'
-        uses: docker/login-action@v3
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, packages: write }   # escrita no registry só neste job
+    env:
+      IMAGEM: ghcr.io/empresa/cobranca:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '25', cache: maven }
+      - run: ./mvnw -B -DskipTests spring-boot:build-image -Dspring-boot.build-image.imageName=$IMAGEM
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
-      - if: github.ref == 'refs/heads/main'
-        run: docker push ghcr.io/empresa/cobranca:${{ github.sha }}
+      - id: push                       # expõe o digest da imagem para assinatura e deploy (aula 18.10)
+        run: |
+          docker push "$IMAGEM"
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGEM" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
 ```
+
+Alguns detalhes desse exemplo importam:
+
+- **Actions fixadas por hash**, com a versão no comentário: o motivo está na aula 18.10; o Renovate e o Dependabot atualizam hash e comentário juntos.
+- **Permissões por job:** só o job `publish` ganha `packages: write`; o `build`, que também roda em pull requests, só lê o repositório.
+- **`on` sem duplicidade:** com `[push, pull_request]`, um PR aberto de uma branch do mesmo repositório executaria o pipeline duas vezes.
+- **`concurrency` e `timeout-minutes`:** não gastam runner com execuções já superadas e evitam que um job travado fique rodando por horas (o padrão é 6 horas).
+- **Tag com o hash completo:** `github.sha` tem 40 caracteres; abaixo, "`3f9a2c1`" é só a forma abreviada (`git rev-parse --short`), mais fácil de ler em conversa.
+
 
 As etapas típicas de um pipeline completo:
 
@@ -49,6 +79,8 @@ Outras boas práticas: o pipeline é código, versionado junto com a aplicação
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P3-29 — CI/CD pipeline for all services](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P3-29-ci-cd-pipeline-for-all-services.md)
+
+**Versões verificadas em nov/2026:** Java 25, actions/checkout 7.0, actions/setup-java 6.3, docker/login-action 4.8.
 
 ---
 

@@ -29,13 +29,32 @@ DefaultErrorHandler errorHandler(KafkaTemplate<Object, Object> template) {
 
 Mensagens que nem conseguem ser desserializadas não chegam ao listener: configure o `ErrorHandlingDeserializer` como wrapper do desserializador real, para que a falha vire uma exceção tratável e a mensagem siga para o DLT, em vez de travar o consumidor em loop.
 
+Quatro detalhes do Spring Kafka que costumam pegar:
+
+- **Exceções já não retentáveis por padrão:** o `DefaultErrorHandler` já manda direto para o recuperador, sem retry, `DeserializationException`, `MessageConversionException`, `ConversionException`, `MethodArgumentResolutionException`, `NoSuchMethodException` e `ClassCastException`. O `addNotRetryableExceptions` acrescenta as **suas** exceções a essa lista.
+- **A partição do DLT:** por padrão, o `DeadLetterPublishingRecoverer` publica no DLT **na mesma partição** da mensagem original. Se o DLT tiver menos partições que o tópico de origem, a publicação falha. Crie o DLT com o mesmo número de partições, ou passe um resolvedor de destino que escolha a partição.
+- **Nomes:** aqui o sufixo padrão é `.DLT`; no `@RetryableTopic` (abaixo), é `-dlt`. Padronize os nomes na equipe e documente.
+- **O backoff bloqueante ocupa a thread:** enquanto espera entre tentativas, a thread do listener não processa **nenhuma** das partições daquele consumidor, e o tempo total das tentativas precisa caber no `max.poll.interval.ms` (5 minutos, por padrão). Se não couber, o broker considera o consumidor morto e faz um rebalanceamento, que redistribui as partições e repete a mensagem em outro consumidor. Mantenha o retry bloqueante curto, na casa dos segundos.
+
 **E se o banco ficar fora por uma hora?** Com o retry acima, cada mensagem tenta por 10 segundos e vai para o DLT: depois de uma hora, o DLT tem milhares de mensagens que só falharam porque o banco estava fora. Para falhas que afetam **todas** as mensagens (uma dependência fora), é melhor **pausar** o consumo do que mandar tudo para o DLT: um circuit breaker (aula 12.4) que pausa o container do listener e retoma quando a dependência volta.
 
 ## Retry sem bloquear a partição
 
-O retry bloqueante acima segura a partição durante as tentativas. Para atrasos longos sem bloquear, `@RetryableTopic` cria tópicos de retry intermediários (por exemplo, `pagamentos-retry-1m`, `pagamentos-retry-10m`) e move a mensagem para eles, liberando a partição principal, ao custo de perder a ordem para aquela mensagem.
+O retry bloqueante acima segura a partição durante as tentativas. Para atrasos longos sem bloquear, `@RetryableTopic` cria tópicos de retry intermediários e move a mensagem para eles, liberando a partição principal, ao custo de perder a ordem para aquela mensagem. Os nomes são gerados com o sufixo `-retry` mais um índice ou o valor do atraso (por exemplo, `pagamentos-retry-0`, `pagamentos-retry-1`), e terminam no `pagamentos-dlt`; tudo isso é configurável.
 
 Perder a ordem significa que, enquanto a mensagem 100 (dívida 17) espera no tópico de retry, a 105 (também da dívida 17) pode ser processada antes. Se a ordem por entidade importa, isso precisa ser tratado pela versão (aula 9.6), ou as mensagens seguintes da mesma entidade também precisam esperar (o que algumas implementações fazem guardando a entidade como "bloqueada" até a mensagem pendente ser resolvida).
+
+## E no RabbitMQ e no SQS?
+
+O problema da mensagem-veneno existe em qualquer broker, e cada um tem o seu mecanismo para limitar as tentativas:
+
+| Broker | Como limitar as tentativas | Para onde vai a mensagem |
+|---|---|---|
+| Kafka | no consumidor (`DefaultErrorHandler`, `@RetryableTopic`) | um tópico DLT, publicado pela aplicação |
+| RabbitMQ | nas *quorum queues*, o argumento `delivery-limit` (a partir do RabbitMQ 4, há um limite padrão de 20 entregas) | a *dead letter exchange* (DLX) configurada na fila |
+| SQS | a *redrive policy* da fila, com `maxReceiveCount` (quantas vezes a mensagem pode ser recebida sem ser apagada) | a DLQ indicada na política |
+
+A diferença de fundo: no RabbitMQ e no SQS, uma mensagem com problema **não trava as outras** da fila, porque cada mensagem é confirmada (ou não) individualmente; no Kafka, o offset por partição faz a mensagem ruim segurar as seguintes. Em compensação, nos dois primeiros a ordem já não era garantida (aula 9.2), e o atraso entre tentativas também precisa de configuração própria (TTL com DLX no RabbitMQ; *visibility timeout* no SQS).
 
 ## O DLT não é uma lixeira
 
@@ -52,6 +71,10 @@ Cuidado com dados pessoais: mensagens no DLT ficam retidas como qualquer outra, 
 - [ ] Tenho um processo para monitorar e reprocessar o DLT
 - [ ] Sei tratar falhas de desserialização sem travar o consumidor
 - [ ] Sei pausar o consumo quando uma dependência inteira está fora
+- [ ] Sei os cuidados com a partição do DLT e com o `max.poll.interval.ms` no retry bloqueante
+- [ ] Sei como RabbitMQ e SQS limitam tentativas e enviam para a DLQ
+
+**Versões verificadas em nov/2026:** Spring Kafka 4.0 (Spring Boot 4), Apache Kafka 4.1, RabbitMQ 4.2, Amazon SQS
 
 ## Tickets do projeto depois desta aula
 

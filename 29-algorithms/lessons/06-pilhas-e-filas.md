@@ -42,6 +42,7 @@ int[] diasAteEsquentar(int[] temperaturas) {
 
 ```java
 int[] maximoDaJanela(int[] nums, int k) {
+    if (k <= 0 || k > nums.length) throw new IllegalArgumentException("k inválido");
     int[] resultado = new int[nums.length - k + 1];
     Deque<Integer> deque = new ArrayDeque<>();          // índices, valores decrescentes da frente para trás
     for (int i = 0; i < nums.length; i++) {
@@ -51,6 +52,25 @@ int[] maximoDaJanela(int[] nums, int k) {
         if (i >= k - 1) resultado[i - k + 1] = nums[deque.peekFirst()];
     }
     return resultado;
+}
+```
+
+**Largest Rectangle in Histogram** é a mesma ideia com a pilha em ordem **crescente**: quando uma barra menor chega, as maiores da pilha não podem mais se estender, então calculamos o retângulo de cada uma (a largura vai da barra anterior da pilha, exclusive, até a atual, exclusive).
+
+```java
+int maiorRetangulo(int[] alturas) {
+    Deque<Integer> pilha = new ArrayDeque<>();          // índices, alturas crescentes
+    int melhor = 0;
+    for (int i = 0; i <= alturas.length; i++) {
+        int atual = (i == alturas.length) ? 0 : alturas[i];     // altura 0 no fim esvazia a pilha
+        while (!pilha.isEmpty() && alturas[pilha.peek()] >= atual) {
+            int altura = alturas[pilha.pop()];
+            int esquerda = pilha.isEmpty() ? -1 : pilha.peek();
+            melhor = Math.max(melhor, altura * (i - esquerda - 1));
+        }
+        pilha.push(i);
+    }
+    return melhor;
 }
 ```
 
@@ -70,9 +90,9 @@ class PilhaComMinimo {
 
 **Por que a pilha monotônica é O(n), se tem um laço dentro de outro?** Porque cada elemento entra na pilha uma vez e sai no máximo uma vez: o total de operações do laço interno, somado ao longo de toda a execução, é no máximo n. É um exemplo de análise amortizada.
 
-**Problemas para praticar:** Valid Parentheses, Min Stack, Evaluate Reverse Polish Notation, Daily Temperatures, Next Greater Element I, Car Fleet, Sliding Window Maximum, Largest Rectangle in Histogram (difícil).
+**Problemas para praticar.** Núcleo (faça estes): Valid Parentheses, Min Stack, Daily Temperatures, Sliding Window Maximum. Opcionais: Evaluate Reverse Polish Notation, Next Greater Element I, Car Fleet (ordene por posição e aplique a mesma ideia de pilha sobre os tempos de chegada), Largest Rectangle in Histogram (difícil).
 
-**Exercício:** resolva os problemas da lista. Para o Daily Temperatures, mostre num desenho o estado da pilha a cada passo com a entrada `[73, 74, 75, 71, 69, 72, 76, 73]`.
+**Exercício:** resolva os problemas núcleo. Para o Daily Temperatures, mostre num desenho o estado da pilha a cada passo com a entrada `[73, 74, 75, 71, 69, 72, 76, 73]`.
 
 - [ ] Uso ArrayDeque como pilha e como fila
 - [ ] Reconheço problemas de "próximo maior/menor" e uso pilha monotônica

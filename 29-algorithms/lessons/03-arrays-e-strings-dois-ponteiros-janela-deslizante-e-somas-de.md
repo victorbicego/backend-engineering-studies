@@ -1,6 +1,6 @@
 # 29.3 Arrays e strings: dois ponteiros, janela deslizante e somas de prefixo
 
-Metade dos problemas de entrevista envolve arrays ou strings, e três padrões resolvem a maioria deles, quase sempre transformando uma força bruta O(n²) em O(n).
+Metade dos problemas de entrevista envolve arrays ou strings, e três padrões resolvem a maioria deles, quase sempre transformando uma força bruta O(n²) ou O(n³) em O(n) (ou em O(n²), no caso do 3Sum, que ordena antes).
 
 **Dois ponteiros.** Dois índices que andam pelo array, normalmente um de cada ponta (em arrays ordenados) ou um mais rápido que o outro (para modificar no lugar). Sinal típico: array **ordenado** e uma condição sobre **pares**.
 
@@ -15,6 +15,28 @@ boolean temParComSoma(int[] ordenado, int alvo) {
         else j--;                      // precisa de menos: recua o maior
     }
     return false;
+}
+
+// 3Sum: todos os trios distintos que somam zero. Ordena, fixa o i e usa dois ponteiros: O(n²)
+List<List<Integer>> tresSomas(int[] nums) {
+    int[] a = nums.clone();
+    Arrays.sort(a);
+    List<List<Integer>> trios = new ArrayList<>();
+    for (int i = 0; i < a.length - 2; i++) {
+        if (i > 0 && a[i] == a[i - 1]) continue;           // pula o mesmo valor fixo: evita trios repetidos
+        int j = i + 1, k = a.length - 1;
+        while (j < k) {
+            int soma = a[i] + a[j] + a[k];
+            if (soma < 0) j++;
+            else if (soma > 0) k--;
+            else {
+                trios.add(List.of(a[i], a[j], a[k]));
+                j++; k--;
+                while (j < k && a[j] == a[j - 1]) j++;      // pula o mesmo valor no ponteiro esquerdo
+            }
+        }
+    }
+    return trios;
 }
 
 // Remove duplicatas de um array ordenado, no lugar; devolve o novo tamanho
@@ -45,6 +67,22 @@ int maiorSemRepeticao(String s) {
     return melhor;
 }
 
+// Molde da janela de tamanho variável: expande à direita; enquanto a janela for inválida, encolhe à esquerda.
+// Aqui: maior trecho com no máximo k caracteres diferentes. O(n)
+int maiorComNoMaximoKDistintos(String s, int k) {
+    Map<Character, Integer> contagem = new HashMap<>();
+    int inicio = 0, melhor = 0;
+    for (int fim = 0; fim < s.length(); fim++) {
+        contagem.merge(s.charAt(fim), 1, Integer::sum);                   // expande
+        while (contagem.size() > k) {                                      // inválida: encolhe
+            char saiu = s.charAt(inicio++);
+            if (contagem.merge(saiu, -1, Integer::sum) == 0) contagem.remove(saiu);
+        }
+        melhor = Math.max(melhor, fim - inicio + 1);
+    }
+    return melhor;
+}
+
 // Janela de tamanho fixo: maior soma de k dias consecutivos de pagamentos
 long maiorSomaDeKDias(int[] pagamentosPorDia, int k) {
     long soma = 0;
@@ -68,9 +106,10 @@ long somaIntervalo = prefixo[j + 1] - prefixo[i];
 
 // Quantos subarrays contíguos somam exatamente k? O(n)
 int subarraysComSoma(int[] nums, int k) {
-    Map<Integer, Integer> contagemPrefixos = new HashMap<>();
-    contagemPrefixos.put(0, 1);                        // prefixo vazio
-    int soma = 0, total = 0;
+    Map<Long, Integer> contagemPrefixos = new HashMap<>();
+    contagemPrefixos.put(0L, 1);                       // prefixo vazio
+    long soma = 0;                                     // long: evita estouro silencioso em somas grandes
+    int total = 0;
     for (int x : nums) {
         soma += x;
         total += contagemPrefixos.getOrDefault(soma - k, 0);   // prefixos anteriores que fecham k
@@ -84,9 +123,9 @@ Dicas de Java para strings: `s.toCharArray()` para percorrer e modificar; `int[2
 
 **Como saber qual dos três usar?** Dois ponteiros, quando há ordem (array ordenado, ou comparar as duas pontas) e a decisão de mover um ponteiro é óbvia a cada passo. Janela deslizante, quando o enunciado fala em trecho **contíguo** e a condição é "monótona" (aumentar a janela só piora ou só melhora a condição). Somas de prefixo, quando são pedidas somas de intervalos, especialmente com números negativos, que quebram a lógica da janela (aumentar a janela pode diminuir a soma).
 
-**Problemas para praticar:** Valid Palindrome, Two Sum II, 3Sum, Container With Most Water, Best Time to Buy and Sell Stock, Longest Substring Without Repeating Characters, Longest Repeating Character Replacement, Minimum Window Substring, Product of Array Except Self, Subarray Sum Equals K.
+**Problemas para praticar.** Núcleo (faça estes): Two Sum II, 3Sum, Longest Substring Without Repeating Characters, Longest Repeating Character Replacement, Subarray Sum Equals K. Opcionais: Valid Palindrome, Container With Most Water, Minimum Window Substring, Product of Array Except Self. (Best Time to Buy and Sell Stock fica na aula 29.14.) Longest Repeating Character Replacement e Minimum Window Substring usam o molde da janela variável acima, com contagens de letras.
 
-**Exercício:** resolva os dez problemas da lista. Para cada um, anote qual padrão usou, a complexidade da força bruta e a da sua solução. Para o 3Sum, explique por escrito como evitar trios repetidos.
+**Exercício:** resolva os problemas núcleo (e os opcionais, se o cronograma da aula 29.17 permitir). Para cada um, anote qual padrão usou, a complexidade da força bruta e a da sua solução. Para o 3Sum, explique por escrito por que ordenar e pular valores iguais evita trios repetidos.
 
 - [ ] Reconheço quando usar dois ponteiros
 - [ ] Sei implementar janelas de tamanho fixo e variável

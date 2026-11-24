@@ -29,7 +29,9 @@ ORDER BY vencimento, id LIMIT 20;
 
 O `id` na ordenação desempata registros com o mesmo vencimento e garante uma ordem total. Sem ele, dois itens com o mesmo vencimento poderiam ficar um de cada lado da fronteira entre páginas e um deles ser pulado. A comparação de tuplas `(vencimento, id) > (...)` é a forma compacta de "vencimento maior, ou vencimento igual e id maior", e o PostgreSQL usa o índice para ela.
 
-A API devolve um **cursor opaco** (os valores codificados em Base64, para que o cliente não dependa do formato interno) e o cliente o envia na próxima chamada:
+**Três cuidados com a comparação de tuplas.** (1) Ela só vale quando **todas** as colunas ordenam no mesmo sentido: com `ORDER BY vencimento DESC, id ASC` (ordem mista) ela dá o resultado errado, e é preciso a forma expandida, `(vencimento < :v) OR (vencimento = :v AND id > :id)`. (2) Colunas que aceitam `NULL` também exigem a forma expandida (`NULL` não compara com nada), ou então evite `NULL` nas colunas de ordenação. (3) Em outros bancos a sintaxe pode existir sem o otimizador usar o índice (o MySQL, por exemplo, historicamente não usa): confira com `EXPLAIN` e, se for o caso, use a forma expandida.
+
+A API devolve um **cursor opaco** (os valores codificados em Base64URL, a variante segura para URLs, para que o cliente não dependa do formato interno) e o cliente o envia na próxima chamada:
 
 ```json
 {
@@ -42,6 +44,8 @@ A API devolve um **cursor opaco** (os valores codificados em Base64, para que o 
 **Por que opaco?** Se o cliente souber que o cursor é `{vencimento, id}`, vai começar a montá-lo à mão, e você não poderá mais mudar a ordenação ou o formato. Opaco não é o mesmo que seguro: Base64 não protege nada. Se o cursor carrega informação que o cliente não deveria alterar (filtros, por exemplo), assine-o ou guarde o estado no servidor. E sempre valide o cursor recebido como qualquer outra entrada.
 
 Para saber se `temMais` é verdadeiro sem uma consulta extra, peça `LIMIT 21` e devolva só 20: se veio o 21º, há mais.
+
+No Spring Data há suporte pronto para isso, a *Scroll API* (Spring Data 3.1+): o repositório devolve um `Window<Fatura>` e recebe um `ScrollPosition.keyset()`, que guarda as chaves do último item; você só converte essa posição para o cursor opaco. Se preferir não pôr o cursor no corpo, o header `Link` com `rel="next"` (RFC 8288) é uma alternativa comum.
 
 O custo: não dá para pular direto para a página 37, e o total de itens precisa de uma consulta separada (contar milhões de linhas também é caro; muitas APIs evitam devolver o total). Para listagens grandes, exportações e integrações, cursor é a escolha certa; para telas administrativas pequenas, offset costuma bastar.
 
@@ -61,12 +65,15 @@ Defina também o comportamento para página vazia (200 com lista vazia, não 404
 - [ ] Sei implementar paginação por cursor com desempate
 - [ ] Sei proteger filtros e ordenação contra injeção
 - [ ] Sei por que o cursor deve ser opaco, e que opaco não é seguro
+- [ ] Sei quando a comparação de tuplas do keyset não vale (ordem mista, `NULL`, outros bancos)
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P2-01 — Cursor (keyset) pagination](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-01-cursor-keyset-pagination.md)
+
+**Versões verificadas em nov/2026:** Spring Boot 4.1 (Scroll API do Spring Data, disponível desde a 3.1)
 
 ---
 

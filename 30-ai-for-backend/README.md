@@ -5,12 +5,24 @@ Phase 6 — Deep dives and the job market. Most of the code for this topic goes 
 Full lesson material, one file per lesson (in Portuguese): [lessons/](lessons/README.md).
 
 ## Goal
-You can tell when an LLM feature is reliable enough for production.
+You can tell when an LLM feature is reliable enough for production. The aim is to use AI assistants and agents at work with method, and to build features with language models in a Java backend that are safe, measurable and cost-controlled.
 
 ## Lessons
 | Lesson | Subject | Code | Status |
 |--------|---------|------|--------|
-| 30.1 | | | ⬜ |
+| 30.1 | O que um engenheiro precisa saber sobre LLMs | — | ⬜ |
+| 30.2 | Escrever boas instruções | — | ⬜ |
+| 30.3 | Configurar assistentes para o projeto | — | ⬜ |
+| 30.4 | Trabalhar com agentes de código | — | ⬜ |
+| 30.5 | Chamando modelos a partir do Spring | — | ⬜ |
+| 30.6 | Tool calling e agentes no backend | — | ⬜ |
+| 30.7 | RAG: respostas a partir dos seus documentos | — | ⬜ |
+| 30.8 | Avaliação e testes | — | ⬜ |
+| 30.9 | Custo, latência e operação em produção | — | ⬜ |
+| 30.10 | Segurança, privacidade e regulação | — | ⬜ |
+| 30.11 | Padrões de workflows e agentes | — | ⬜ |
+| 30.12 | Escolher modelo, fornecedor e abordagem | — | ⬜ |
+| 30.13 | Projeto: assistente para operadores de cobrança | — | ⬜ |
 
 ## Notes
 Explanations in my own words. If I cannot write it down, I have not understood it yet.

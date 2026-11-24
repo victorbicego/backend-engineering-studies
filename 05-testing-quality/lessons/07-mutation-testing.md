@@ -25,7 +25,9 @@ Repare que esse código pode ter 100% de cobertura com um único teste usando 12
 | Negação de condição | `==` vira `!=`, `if (x)` vira `if (!x)` | Um ramo inteiro não é verificado |
 | Matemáticos | `+` vira `-`, `*` vira `/` | O resultado do cálculo não é conferido |
 | Chamada void removida | Remove `notificador.enviar(...)` | Um efeito colateral não é verificado |
-| Valores de retorno | Devolve `null`, `0`, `false`, lista vazia | O retorno não é verificado com precisão |
+| Retornos (`EMPTY_RETURNS`, `FALSE_RETURNS`, `TRUE_RETURNS`, `NULL_RETURNS`, `PRIMITIVE_RETURNS`) | Devolve lista vazia, `false`, `true`, `null` ou `0` | O retorno não é verificado com precisão |
+
+Nas versões antigas do PIT esses cinco eram um só mutador ("valores de retorno", `RETURN_VALS`); hoje são separados e fazem parte do conjunto padrão (`DEFAULTS`). A lista completa de mutadores, e os grupos mais fortes (`STRONGER`, `ALL`), estão na documentação do PIT.
 
 ## Configuração
 
@@ -33,18 +35,24 @@ Repare que esse código pode ter 100% de cobertura com um único teste usando 12
 <plugin>
   <groupId>org.pitest</groupId>
   <artifactId>pitest-maven</artifactId>
+  <version>1.30.2</version>                       <!-- sempre fixe a versão: sem ela o build deixa de ser reprodutível -->
   <configuration>
     <targetClasses><param>com.exemplo.cobranca.dominio.*</param></targetClasses>
-    <mutationThreshold>80</mutationThreshold>   <!-- falha o build abaixo de 80% de mutantes mortos -->
+    <avoidCallsTo><avoidCallsTo>org.slf4j</avoidCallsTo></avoidCallsTo>          <!-- não muta chamadas de log -->
+    <excludedClasses><param>com.exemplo.cobranca.dominio.*Dto</param></excludedClasses>
+    <mutationThreshold>80</mutationThreshold>     <!-- exemplo: falha o build abaixo de 80% de mutantes mortos; ajuste ao histórico do módulo -->
+    <timestampedReports>false</timestampedReports>
   </configuration>
   <dependencies>
-    <dependency><groupId>org.pitest</groupId><artifactId>pitest-junit5-plugin</artifactId><version>1.2.1</version></dependency>
+    <dependency><groupId>org.pitest</groupId><artifactId>pitest-junit5-plugin</artifactId><version>1.2.3</version></dependency>
   </dependencies>
 </plugin>
 <!-- mvn test-compile org.pitest:pitest-maven:mutationCoverage -->
 ```
 
-O relatório HTML (em `target/pit-reports`) mostra o código linha a linha, com os mutantes mortos em verde e os sobreviventes em vermelho, e descreve cada mutação.
+A configuração funciona com o JUnit 6: o plugin continua se chamando `pitest-junit5-plugin` (ele roda qualquer motor da JUnit Platform, o Jupiter 6 inclusive). A 1.2.3 exige o PIT 1.19.4 ou superior; a combinação PIT 1.30.2, plugin 1.2.3, JUnit 6.1.3 e Java 25 foi verificada para esta aula. Use `avoidCallsTo` para o caso do "log sem importância" (mutar `log.info(...)` só gera sobreviventes inúteis), e `excludedClasses`/`excludedMethods` para o que não vale a análise.
+
+O relatório HTML (`index.html`) mostra o código linha a linha, com os mutantes mortos em verde e os sobreviventes em vermelho, e descreve cada mutação. Por padrão, ele vai para `target/pit-reports/<data-e-hora>/`; com `timestampedReports` em `false`, sempre para `target/pit-reports/`.
 
 ## Interpretando os sobreviventes
 
@@ -53,9 +61,9 @@ Nem todo sobrevivente é um teste faltando. Ao analisar cada um, classifique:
 - **Teste faltando:** o caso mais comum, e o valor da ferramenta. Escreva o teste (normalmente um caso de limite).
 - **Código morto ou redundante:** o mutante sobrevive porque o código não faz diferença (uma verificação repetida, um ramo impossível). Remova o código.
 - **Mutante equivalente:** a mutação não muda o comportamento. Por exemplo, `i < lista.size()` virando `i != lista.size()` num laço que sempre incrementa de 1 em 1. Não há teste possível; ignore.
-- **Comportamento sem importância:** uma mensagem de log, por exemplo. Normalmente não vale um teste; exclua essas classes ou métodos da análise.
+- **Comportamento sem importância:** uma mensagem de log, por exemplo. Normalmente não vale um teste; exclua essas chamadas (`avoidCallsTo`) ou classes e métodos (`excludedClasses`, `excludedMethods`) da análise.
 
-Por isso, um limite de 100% é irreal. Valores entre 70% e 85% no código de domínio já indicam uma suíte forte.
+Por isso, um limite de 100% é irreal. Não existe um percentual "certo" universal: meça o módulo hoje, defina o limiar a partir desse histórico (um pouco abaixo do valor atual) e suba aos poucos, à medida que os sobreviventes viram testes. O que importa é a tendência, e não deixar a nota cair.
 
 ## Custo e onde usar
 
@@ -80,6 +88,8 @@ Mutantes sobreviventes em limites de comparação costumam revelar bugs reais de
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-25 — Mutation testing on the domain](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-25-mutation-testing-on-the-domain.md)
+
+**Versões verificadas em nov/2026:** Java 25, PIT 1.30.2 (`pitest-maven`), `pitest-junit5-plugin` 1.2.3 (também para JUnit 6.1)
 
 ---
 

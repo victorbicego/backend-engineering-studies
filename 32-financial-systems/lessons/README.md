@@ -2,7 +2,7 @@
 
 O objetivo é dominar o conhecimento de domínio que separa um bom engenheiro backend de um engenheiro que bancos, seguradoras, fintechs e empresas de cobrança disputam: como representar dinheiro sem erros, contabilidade de partidas dobradas, o ciclo de vida de um pagamento, os sistemas de pagamento europeus e suíços, conciliação, cálculo de juros e as exigências de auditoria. Em Zurique, onde boa parte das vagas Java está no setor financeiro, esse conhecimento pesa muito.
 
-**Pré-requisitos:** tópicos 7 (bancos), 8 (APIs), 9 (mensageria) e 21 (DDD).
+**Pré-requisitos:** tópicos 7 (bancos), 8 (APIs), 9 (mensageria) e 21 (DDD). O projeto final (aula 32.9) também usa os tópicos 1 (Java moderno), 5 (testes), 10 (sistemas distribuídos), 12 (resiliência), 13 (dados), 17 (observabilidade), 19 (segurança), 24 (decisões de arquitetura) e 26 (escrita técnica).
 
 **Aviso:** regras de pagamento e regulação mudam e têm detalhes jurídicos. Os conceitos das aulas são estáveis; prazos, formatos e versões de mensagens, confirme sempre nas fontes oficiais (European Payments Council, SIX para a Suíça, o seu banco parceiro) e com as áreas jurídica e fiscal.
 

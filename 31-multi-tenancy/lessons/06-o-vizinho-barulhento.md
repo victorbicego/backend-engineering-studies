@@ -26,6 +26,15 @@ RateLimiter limitador = limitadores.computeIfAbsent(tenant, t ->
     RateLimiter.of("api-" + t.valor(), configuracaoDoPlano(t)));
 ```
 
+Atenção: o `RateLimiter` do Resilience4j vive **na memória de cada instância**. Com 10 pods, o limite efetivo de um tenant é 10 vezes o configurado. Para um limite global exato, use o gateway ou um contador compartilhado (Redis); o limite local serve como proteção extra por pod.
+
+**No modelo de tabela compartilhada, o ruído mais comum está no banco**, e não na aplicação: um relatório pesado de um tenant que ocupa CPU e I/O, transações longas que seguram bloqueios, uma importação gigante que gera muito trabalho para o autovacuum, e o pool de conexões compartilhado, que um tenant pode esgotar. Fila e rate limit na aplicação não resolvem isso. As defesas:
+
+- **`statement_timeout` e limites por papel**: relatórios e integrações usam um papel de banco próprio (`ALTER ROLE app_relatorios SET statement_timeout = '30s'`), e consultas interativas têm um limite menor.
+- **Pool separado (ou réplica de leitura) para relatórios e exportações**, para que um relatório lento não consuma as conexões da API interativa (bulkhead, tópico 12).
+- **Cota de conexões por tenant** nesse pool, para que um tenant não ocupe todas.
+- **Importações em lotes pequenos**, com pausas, em vez de uma transação gigante.
+
 **Observabilidade por tenant** é o que permite perceber o problema: requisições, erros, latência, volume de dados e custo por tenant. Cuidado com a cardinalidade das métricas (tópico 17): com dezenas de tenants, um label de tenant funciona; com milhares, prefira logs e traces com o tenant, e métricas por tenant só para os maiores ou agregadas por plano.
 
 **Por que filas por tenant?** Numa fila única, mensagens são processadas na ordem de chegada: se um credor importa um milhão de dívidas, os outros esperam horas atrás dele. Com uma fila (ou uma partição lógica) por tenant e um consumidor que alterna entre elas (*round robin* ou com pesos), cada tenant recebe uma fatia justa da capacidade. No Kafka, usar o tenant na chave mantém a ordem por tenant, mas não garante justiça, porque um tenant grande ainda pode dominar uma partição.
@@ -36,12 +45,15 @@ RateLimiter limitador = limitadores.computeIfAbsent(tenant, t ->
 - [ ] Sei implementar processamento justo entre tenants
 - [ ] Tenho observabilidade por tenant sem explodir a cardinalidade
 - [ ] Sei por que uma fila única não é justa entre tenants
+- [ ] Sei que o ruído também acontece no banco e as defesas básicas (timeouts, pools separados), e que o rate limit local vale por instância
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P6-15 — Fairness between tenants](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P6-15-fairness-between-tenants.md)
+
+**Versões verificadas em nov/2026:** Java 25, Resilience4j 2.4
 
 ---
 

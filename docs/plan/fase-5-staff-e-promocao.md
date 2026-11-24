@@ -1,6 +1,6 @@
 # Fase 5 — Habilidades de Staff e a promoção
 
-Estes tópicos não são técnicos, mas definem se o conhecimento das outras fases vira cargo e salário.
+Estes tópicos não são técnicos, mas definem se o conhecimento das outras fases vira cargo e salário. A Fase 5 corre em paralelo às demais (cerca de 30 minutos por semana); os entregáveis são documentos pessoais e não devem entrar neste repositório se tiverem dados ou nomes do seu empregador (veja a regra no README raiz).
 
 ## 25. Liderança técnica e influência
 
@@ -63,6 +63,8 @@ O objetivo é escrever documentos que levam a decisões, que pessoas ocupadas en
 7. **Comunicação assíncrona:** mensagens de Slack e e-mails que podem ser respondidos sem reunião, status updates para a gestão.
 8. **Escrever em inglês e em alemão:** muitas empresas em Berlim usam inglês para documentos técnicos; ter modelos prontos nos dois idiomas ajuda.
 9. **Escrita pública:** blog técnico, palestras e meetups como forma de consolidar o aprendizado e ganhar visibilidade no mercado.
+10. **Apresentações e reuniões técnicas:** estruturar uma apresentação, conduzir e participar de reuniões técnicas.
+11. **Explicar para quem não é técnico, e falar em outro idioma:** adaptar a explicação ao público e à língua.
 
 **Erros comuns**
 
@@ -162,7 +164,7 @@ O objetivo é transformar o que você aprendeu em cargo e salário, seja na empr
 - *Básico:* peça a matriz de carreira e marque, para cada critério do próximo nível, uma evidência que você já tem ou a lacuna.
 - *Intermediário:* tenha a conversa com o gestor: "Meu objetivo é chegar a sênior (ou staff). O que falta, na sua visão?" Saia com 2 ou 3 ações concretas e combine uma revisão em 3 meses.
 - *Intermediário:* escreva 8 histórias STAR (conflito, falha, liderança, decisão difícil, incidente, mentoria, influência, entrega sob pressão), cada uma com números, e treine em voz alta.
-- *Avançado:* faça 2 processos seletivos por ano em outras empresas, mesmo sem intenção de sair, para medir seu valor de mercado e treinar entrevistas.
+- *Avançado:* faça pelo menos 1 processo seletivo por ano em outras empresas, mesmo sem intenção de sair, para medir seu valor de mercado e treinar entrevistas.
 - *Avançado:* pesquise faixas salariais para o seu próximo nível em Berlim (levels.fyi, Glassdoor, Kununu, relatórios de salário de recrutadores) e prepare o seu número-alvo e o mínimo aceitável.
 
 **Perguntas de entrevista**

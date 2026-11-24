@@ -1,10 +1,18 @@
 # 29.4 Hashing
 
-`HashMap` e `HashSet` são a ferramenta mais usada em entrevistas: transformam buscas O(n) em O(1) em média, trocando tempo por memória. Por dentro, o `HashMap` usa o `hashCode()` da chave para escolher um **bucket** num array, e o `equals()` para encontrar a chave certa dentro do bucket. Quando o mapa passa de 75% da capacidade (o **load factor**), o array dobra de tamanho e tudo é redistribuído. Buckets com muitas colisões viram árvores balanceadas, o que limita o pior caso.
+`HashMap` e `HashSet` são a ferramenta mais usada em entrevistas: transformam buscas O(n) em O(1) em média, trocando tempo por memória. Por dentro, o `HashMap` usa o `hashCode()` da chave para escolher um **bucket** num array, e o `equals()` para encontrar a chave certa dentro do bucket. O que acontece num `put`:
+
+1. Calcula o hash: `h ^ (h >>> 16)` (mistura os bits altos nos baixos).
+2. Escolhe o bucket: `hash & (n - 1)`, porque o tamanho `n` do array é sempre uma potência de 2.
+3. Percorre o bucket comparando com `equals`: se achar a chave, substitui o valor; senão, insere no fim.
+4. Se o bucket passa de 8 entradas, vira árvore, mas só se o array já tiver pelo menos 64 posições (senão o array apenas cresce). A busca na árvore é O(log n) se as chaves forem `Comparable`; do contrário, pode degradar para O(n).
+5. Quando o mapa passa de 75% da capacidade (o **load factor**), o array dobra e tudo é redistribuído: um **resize** custa O(n). Se você sabe o tamanho final, evite-o com `new HashMap<>(capacidade)` ou `HashMap.newHashMap(n)` (Java 19+).
+
+O `HashSet` é um `HashMap` por baixo (as chaves são os elementos). A ordem de iteração do `HashMap` **não é garantida**: use `LinkedHashMap` (ordem de inserção ou de acesso) ou `TreeMap` (ordenado pela chave, O(log n)). O `HashMap` também **não é thread-safe**: para várias threads, use `ConcurrentHashMap`.
 
 Consequências práticas:
 
-- **`equals` e `hashCode` precisam ser consistentes:** objetos iguais devem ter o mesmo hash. Records já fazem isso certo; classes comuns precisam sobrescrever os dois.
+- **`equals` e `hashCode` precisam ser consistentes:** objetos iguais devem ter o mesmo hash. Records geram os dois a partir dos componentes, o que está certo quando os componentes são imutáveis e têm `equals` adequado (um componente array compara por referência, e uma lista mutável muda o hash); classes comuns precisam sobrescrever os dois.
 - **Nunca altere uma chave depois de inseri-la:** o hash muda, e o mapa não a encontra mais.
 - **Arrays não servem como chave** (o `equals` compara referências); use `List.of(...)`, um `String` ou um record.
 
@@ -54,14 +62,16 @@ No trabalho, o mesmo raciocínio aparece o tempo todo: trocar buscas repetidas e
 
 **Por que o `hashCode` precisa ser consistente com o `equals`?** Porque o `HashMap` usa o hash para escolher o bucket e só depois compara com `equals` dentro dele. Dois objetos iguais com hashes diferentes caem em buckets diferentes, e a busca não encontra a chave que está lá. E se um campo usado no hash muda depois de o objeto ser inserido, ele fica "perdido" no bucket antigo. Records e value objects imutáveis (aula 21.7) evitam os dois problemas.
 
-**Problemas para praticar:** Contains Duplicate, Valid Anagram, Group Anagrams, Top K Frequent Elements, Longest Consecutive Sequence, Valid Sudoku, Encode and Decode Strings, First Unique Character in a String.
+**Problemas para praticar.** Núcleo (faça estes): Contains Duplicate, Valid Anagram, Group Anagrams, Longest Consecutive Sequence. Opcionais: Top K Frequent Elements (volte depois da aula 29.11, que ensina heap e bucket sort), Valid Sudoku, Encode and Decode Strings, First Unique Character in a String.
 
-**Exercício:** resolva os problemas da lista. Depois escreva uma classe `Iban` sem record, use-a como chave de um `HashMap` sem sobrescrever `hashCode`, e escreva um teste que mostra a busca falhando; corrija e explique o que aconteceu.
+**Exercício:** resolva os problemas núcleo. Depois escreva uma classe `Iban` sem record, use-a como chave de um `HashMap` sem sobrescrever `hashCode`, e escreva um teste que mostra a busca falhando; corrija. Por fim, com a classe corrigida, altere um campo da chave depois do `put` e mostre o `get` falhando; explique o que aconteceu nos dois casos.
 
 - [ ] Sei como o HashMap funciona por dentro
 - [ ] Sei os cuidados com equals, hashCode e chaves mutáveis
 - [ ] Reconheço os padrões de contagem, agrupamento e busca de complemento
 - [ ] Sei explicar por que uma chave mutável se perde no HashMap
+
+**Versões verificadas em nov/2026:** Java 25 (`HashMap.newHashMap` existe desde o Java 19)
 
 ---
 

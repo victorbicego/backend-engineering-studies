@@ -19,15 +19,16 @@ Ideias de artigos a partir deste plano:
 
 **E se eu não tiver nada de novo para dizer?** Quase nunca é verdade. Um artigo não precisa ser uma descoberta original; um relato honesto de como você aplicou algo conhecido a um problema real, com os erros no caminho, é útil para muita gente que está um passo atrás. E escrever para si mesmo de seis meses atrás é um ótimo critério de público.
 
-Antes de publicar algo sobre o trabalho, verifique as regras da empresa sobre o que pode ser compartilhado (sem dados de clientes, sem detalhes de segurança, às vezes com revisão prévia). Muitas empresas incentivam e têm um blog de engenharia próprio.
+Antes de publicar algo sobre o trabalho, verifique as regras da empresa sobre o que pode ser compartilhado (sem dados de clientes, sem detalhes de segurança, às vezes com revisão prévia). Muitas empresas incentivam e têm um blog de engenharia próprio. Na Alemanha, o contrato de trabalho costuma ter cláusulas sobre **atividade acessória** (*Nebentätigkeit*) e sobre publicações e palestras; leia o seu contrato e, na dúvida, peça uma confirmação por escrito ao gestor ou ao RH antes de publicar.
 
-Berlim tem muitos meetups de Java, Kotlin, arquitetura, cloud e DevOps (o Java User Group Berlin-Brandenburg é um exemplo), que costumam aceitar palestras curtas (lightning talks) de pessoas que estão começando. Uma palestra de 15 minutos sobre um problema real é um ótimo primeiro passo.
+Berlim tem muitos meetups de Java, Kotlin, arquitetura, cloud e DevOps (o Java User Group Berlin-Brandenburg é um exemplo), que costumam aceitar palestras curtas (lightning talks) de pessoas que estão começando. Uma palestra de 15 minutos sobre um problema real é um ótimo primeiro passo. Para conferências maiores, o caminho é o **CFP** (*call for papers*): um período em que o organizador recebe propostas. Você envia um título claro, um resumo de um ou dois parágrafos (o problema, o que a audiência leva dali) e uma biografia curta; os comitês escolhem pelo tema concreto e pela experiência real, então reaproveitar o artigo que você já escreveu é um bom começo.
 
 **Exercício:** escreva e publique um artigo técnico sobre algo que você implementou no projeto integrador. Depois transforme-o numa apresentação de 15 minutos e inscreva-se num meetup ou numa apresentação interna da empresa.
 
 - [ ] Publiquei pelo menos um artigo técnico
 - [ ] Conheço os meetups técnicos da minha cidade
-- [ ] Sei o que posso e o que não posso compartilhar sobre o trabalho
+- [ ] Sei o que posso e o que não posso compartilhar sobre o trabalho, inclusive as regras do contrato
+- [ ] Sei como funciona um CFP
 - [ ] Sei escolher temas de artigos a partir da minha própria experiência
 
 ## Tickets do projeto depois desta aula

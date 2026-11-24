@@ -17,6 +17,16 @@ Modelos como **RACI** ou **DACI** ajudam a explicitar papéis:
 | Contributors | Dão informações e opiniões | Times de pagamentos, faturamento e plataforma |
 | Informed | São avisados da decisão | Toda a engenharia |
 
+Qual modelo usar? Os três mais citados resolvem problemas diferentes:
+
+| Modelo | Papéis | Quando usar |
+|---|---|---|
+| **RACI** | *Responsible* (executa), *Accountable* (responde pelo resultado), *Consulted*, *Informed* | dividir responsabilidades de **execução** de um projeto ou processo, mais do que de uma decisão |
+| **DACI** | *Driver*, *Approver*, *Contributors*, *Informed* (a tabela acima) | decisões técnicas pontuais, com um responsável claro por decidir |
+| **Advice process** | quem vai executar (ou é mais afetado) decide, depois de **pedir conselho** a quem tem experiência e a quem será afetado | times autônomos e decisões locais; funciona com confiança e com registro (ADR), e é a base da governança leve da aula 24.8 |
+
+**E a decisão que nunca chega?** Toda decisão precisa de um prazo (*timebox*) combinado no início: "decidimos até sexta-feira, com a informação que tivermos". Se o prazo chegar e faltar informação essencial, o approver decide entre adiar com uma data nova e o que precisa ser descoberto até lá, ou escolher a opção mais reversível. Uma discussão sem prazo é uma decisão de não decidir, com o custo escondido de todo mundo esperando.
+
 Jeff Bezos popularizou a distinção entre **decisões de mão dupla** (reversíveis, baratas de desfazer: decida rápido, com pouca cerimônia, e ajuste depois) e **de mão única** (irreversíveis ou muito caras de desfazer: invista mais tempo, mais análise e mais pessoas). Tratar toda decisão como de mão única deixa o time lento; tratar uma de mão única como de mão dupla é perigoso.
 
 **Por que só um approver?** Porque decisões por consenso total, num grupo grande, tendem a não acontecer ou a ficar com a opção que ninguém rejeita fortemente, que raramente é a melhor. Muitas pessoas contribuem; uma decide, e assume a responsabilidade. Isso também facilita o "disagree and commit" (aula 25.3): fica claro quando a discussão terminou.
@@ -28,6 +38,7 @@ Jeff Bezos popularizou a distinção entre **decisões de mão dupla** (reversí
 - [ ] Sei estruturar uma decisão com pergunta, opções, critérios, responsável e prazo
 - [ ] Sei diferenciar decisões reversíveis de irreversíveis
 - [ ] Sei por que uma única pessoa decide, mesmo com muitos contribuindo
+- [ ] Sei quando usar RACI, DACI ou advice process, e como colocar um prazo numa decisão
 
 ---
 

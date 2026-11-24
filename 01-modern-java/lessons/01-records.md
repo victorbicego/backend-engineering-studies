@@ -54,12 +54,19 @@ public record Dinheiro(BigDecimal valor, Currency moeda) {
     public Dinheiro {
         Objects.requireNonNull(valor, "valor");
         Objects.requireNonNull(moeda, "moeda");
-        valor = valor.setScale(moeda.getDefaultFractionDigits(), RoundingMode.HALF_EVEN); // normaliza
+        int casas = moeda.getDefaultFractionDigits();
+        if (casas < 0) throw new IllegalArgumentException("moeda sem casas decimais definidas: " + moeda);
+        if (valor.signum() < 0) throw new IllegalArgumentException("valor negativo: " + valor);
+        valor = valor.setScale(casas, RoundingMode.UNNECESSARY);   // normaliza; rejeita casas a mais
     }
 }
 ```
 
 Você não pode escrever `this.valor = ...` dentro do construtor compacto; a atribuição é sempre a implícita do final. Se precisar de uma lógica muito diferente, pode declarar o construtor canônico completo (com parâmetros e atribuições explícitas), mas quase nunca é necessário.
+
+Duas decisões de design escondidas nesse exemplo. Primeira: `getDefaultFractionDigits()` devolve `-1` para pseudomoedas (como `XXX`), e `setScale(-1, ...)` arredondaria para dezenas, então a moeda é rejeitada. Segunda: com `RoundingMode.UNNECESSARY`, `10.005` em euros lança `ArithmeticException` em vez de virar `10.00` em silêncio; num sistema financeiro, arredondar entrada sem avisar costuma esconder erro de quem chamou. Quando o arredondamento é a regra do negócio, faça-o de forma explícita onde ele acontece (por exemplo, em `multiplicar`, com `HALF_EVEN`).
+
+O código do módulo (`01-modern-java/src`) segue essa versão, com nomes em inglês: `Money`, `plus`, `minus` e `times` correspondem a `Dinheiro`, `somar`, `subtrair` e `multiplicar`, e `Money.of("10.50", "EUR")` faz o papel de `Dinheiro.euros("10.50")`.
 
 Construtores adicionais são permitidos, desde que chamem o canônico: `public Periodo(YearMonth mes) { this(mes.atDay(1), mes.atEndOfMonth()); }`. Na prática, **fábricas estáticas com nome** (`Periodo.doMes(...)`, `Dinheiro.euros("10.50")`) costumam ser mais legíveis que vários construtores, porque o nome explica a intenção.
 
@@ -83,7 +90,7 @@ Records locais são úteis para resultados intermediários dentro de um método,
 - **Imutabilidade por padrão:** podem ser compartilhados entre threads sem sincronização (tópico 3), usados como chave de mapa e cacheados sem medo.
 - **Intenção explícita:** quem lê sabe que o tipo é um valor, sem comportamento escondido.
 - **Integração com pattern matching:** records podem ser desestruturados em `switch` (aula 1.3). Classes comuns e Lombok não oferecem isso.
-- **Suporte do ecossistema:** Jackson (desde 2.12), Bean Validation, Spring MVC, Spring Data (projeções) e Hibernate (como embeddable, desde a versão 6.2) entendem records.
+- **Suporte do ecossistema:** Jackson (desde a 2.12, e nativo no Jackson 3, padrão do Spring Boot 4), Bean Validation, Spring MVC, Spring Data (projeções) e Hibernate (como embeddable, desde a versão 6.2) entendem records.
 - **Serialização mais segura:** a desserialização Java de records passa sempre pelo construtor canônico, então a validação não pode ser contornada.
 
 ## Desvantagens e limites
@@ -119,14 +126,14 @@ Records locais são úteis para resultados intermediários dentro de um método,
 
 **Evite quando:** o objeto tem identidade que não depende dos valores (entidades JPA, agregados), precisa mudar de estado ao longo da vida, ou precisa ser estendido por herança.
 
-**Exercício:** crie o record `Dinheiro(BigDecimal valor, Currency moeda)` com: validação de nulos e de valor negativo; normalização para 2 casas com `HALF_EVEN`; métodos `somar`, `subtrair` (lançando exceção se ficar negativo) e `multiplicar(BigDecimal fator)`; e uma fábrica `Dinheiro.euros(String valor)`. Escreva testes que provem que `Dinheiro.euros("10.5")` é igual a `Dinheiro.euros("10.50")`.
+**Exercício:** crie o record `Dinheiro(BigDecimal valor, Currency moeda)` com: validação de nulos e de valor negativo; normalização para a escala da moeda (2 casas no euro), rejeitando entradas com mais casas do que a moeda aceita; métodos `somar`, `subtrair` (lançando exceção se ficar negativo) e `multiplicar(BigDecimal fator)`, que arredonda o resultado com `HALF_EVEN`; e uma fábrica `Dinheiro.euros(String valor)`. Escreva testes que provem que `Dinheiro.euros("10.5")` é igual a `Dinheiro.euros("10.50")` e que `Dinheiro.euros("10.005")` é rejeitado.
 
 - [ ] Sei o que o compilador gera para um record
 - [ ] Sei escrever um construtor compacto com validação e normalização
 - [ ] Sei garantir imutabilidade profunda com `List.copyOf`
 - [ ] Sei por que records não servem como entidade JPA e onde eles funcionam bem com persistência
 - [ ] Sei explicar a diferença entre record e Lombok `@Value`
-- [ ] Sei por que a escala do `BigDecimal` afeta o `equals` de um record
+- [ ] Sei por que a escala do `BigDecimal` afeta o `equals` de um record, e por que rejeitar casas a mais é mais seguro do que arredondar em silêncio
 
 ## Tickets do projeto depois desta aula
 
@@ -134,6 +141,8 @@ Com esta aula concluída, implemente no [debt-collection-platform](https://githu
 
 - [P1-01 — `Money` value object](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-01-money-value-object.md)
 - [P1-02 — Creditors and debtors](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-02-creditors-and-debtors.md)
+
+**Versões verificadas em nov/2026:** Java 25 (records finais desde o Java 16), Spring Boot 4.1 com Jackson 3, Hibernate (records como embeddable desde o 6.2)
 
 ---
 

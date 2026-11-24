@@ -11,7 +11,7 @@ A partição é a unidade de tudo no Kafka: de ordem, de paralelismo, de replica
 O produtor escolhe a partição pela **chave** da mensagem (um hash da chave). Todas as mensagens com a mesma chave vão para a mesma partição e, portanto, mantêm a ordem entre si. Escolha a chave pela entidade cuja ordem importa: o ID da dívida, por exemplo, garante que "acordo criado" sempre seja processado antes de "acordo quebrado" da mesma dívida. Não existe ordem entre partições diferentes.
 
 ```text
-Tópico: eventos-divida (3 partições)
+Tópico: divida.eventos (3 partições)
   Partição 0: [divida-17: Criada] [divida-42: Criada] [divida-17: AcordoCriado] ...
   Partição 1: [divida-08: Criada] [divida-08: Paga] ...
   Partição 2: [divida-99: Criada] ...
@@ -47,9 +47,9 @@ Um grupo novo começa a ler do início ou do fim do tópico conforme `auto.offse
 
 | Configuração | Recomendação | Por quê |
 | --- | --- | --- |
-| `acks=all` (produtor) | Padrão nas versões recentes | A escrita só é confirmada quando as réplicas sincronizadas a gravaram |
-| `enable.idempotence=true` (produtor) | Padrão nas versões recentes | Retries do produtor não duplicam mensagens nem alteram a ordem |
-| `min.insync.replicas=2` (tópico) | Com fator de replicação 3 | Garante que cada escrita está em pelo menos duas réplicas |
+| `acks=all` (produtor) | Padrão nos clientes desde o Kafka 3.0 (KIP-679) | A escrita só é confirmada quando todas as réplicas sincronizadas (ISR, abaixo) a gravaram |
+| `enable.idempotence=true` (produtor) | Padrão nos clientes desde o Kafka 3.0 | Retries do produtor não duplicam mensagens nem alteram a ordem |
+| `min.insync.replicas=2` (tópico) | Com fator de replicação 3; o padrão do broker é 1 | Garante que cada escrita está em pelo menos duas réplicas |
 | `retention.ms` (tópico) | Conforme a necessidade de reprocessar | Define por quanto tempo as mensagens ficam |
 | `cleanup.policy=compact` (tópico) | Para tópicos de estado | Mantém só a última mensagem de cada chave |
 | `max.poll.interval.ms` (consumidor) | Maior que o pior tempo de processamento de um lote | Senão o consumidor é considerado morto e há rebalanceamento |
@@ -60,9 +60,32 @@ O problema do `max.poll.interval.ms` é comum: um lote de 500 mensagens com 1 se
 
 Tópicos compactados funcionam como uma tabela: a última mensagem por chave é o estado atual. Uma mensagem com valor nulo (*tombstone*) apaga a chave. Servem para distribuir dados de referência (o cadastro de credores, por exemplo) para quem precisa de uma cópia local.
 
+## Replicação: ISR, high watermark e o líder que cai
+
+Cada partição tem uma réplica **líder** e **seguidoras** que copiam o seu log. As **réplicas sincronizadas** (*in-sync replicas*, ISR) são o líder mais as seguidoras que estão em dia; uma seguidora que atrasa demais sai do ISR e volta quando alcança o líder. O **high watermark** é o maior offset já gravado em todo o ISR: só até ele os consumidores enxergam as mensagens, porque o que está além disso ainda poderia ser perdido numa troca de líder.
+
+Com `acks=all`, o líder só confirma depois que todo o ISR gravou, e `min.insync.replicas` define o tamanho mínimo do ISR para aceitar a escrita (sem ele, `acks=all` com um ISR de só o líder equivale a `acks=1`). Quando o líder cai, o controlador elege outro líder dentro do ISR, e nenhuma mensagem confirmada se perde. Já `unclean.leader.election.enable=false` (o padrão) impede eleger uma réplica fora do ISR: se todo o ISR some, a partição fica indisponível em vez de eleger uma réplica atrasada e perder mensagens confirmadas. É a escolha por consistência, de novo.
+
+## Um listener mínimo com Spring Kafka
+
+```java
+@Component
+class PagamentoListener {
+    @KafkaListener(topics = "pagamento.eventos", groupId = "faturas", concurrency = "3")
+    void on(ConsumerRecord<String, String> registro, Acknowledgment ack) {
+        processar(registro.key(), registro.value());
+        ack.acknowledge();      // commit manual: exige spring.kafka.listener.ack-mode=manual
+    }
+}
+```
+
+`concurrency = "3"` cria três threads de consumo no mesmo grupo (e não passa do número de partições). Sem `Acknowledgment`, vale o `AckMode.BATCH` padrão. Para publicar, o `KafkaTemplate.send(topico, chave, valor)` devolve um `CompletableFuture`, cujo resultado precisa ser tratado (aula 9.4).
+
+**Meça o lag.** O atraso do consumidor (aula 9.1) por partição aparece em `kafka-consumer-groups.sh --describe --group faturas`, nas métricas do cliente expostas pelo Micrometer, ou em painéis como o Kafka UI. Alerte sobre o lag que cresce, não sobre um valor absoluto.
+
 ## Mudanças do Kafka 4
 
-A versão 4.0 (2025) removeu o ZooKeeper: o cluster passa a guardar os seus metadados apenas com o **KRaft**, um protocolo de consenso baseado no Raft (tópico 10). A mesma versão tornou definitivo o **novo protocolo de rebalanceamento de consumidores** (KIP-848): o broker coordena a distribuição das partições de forma incremental, sem parar o grupo inteiro a cada entrada ou saída de consumidor, o que reduz muito as pausas no consumo. Ele é ativado no consumidor com `group.protocol=consumer`. E está em evolução nas versões 4.x o suporte a **filas no Kafka** (share groups, KIP-932), em que vários consumidores dividem as mensagens de uma mesma partição, como numa fila tradicional (aula 9.2), sem o limite "um consumidor por partição". Clusters antigos com ZooKeeper precisam migrar para o KRaft antes de atualizar para o Kafka 4.
+Em nov/2026, a versão atual é a 4.4 (lançada em out/2026). A versão 4.0 (2025) removeu o ZooKeeper: o cluster passa a guardar os seus metadados apenas com o **KRaft**, um protocolo de consenso baseado no Raft (tópico 10). A mesma versão tornou definitivo o **novo protocolo de rebalanceamento de consumidores** (KIP-848): o broker coordena a distribuição das partições de forma incremental, sem parar o grupo inteiro a cada entrada ou saída de consumidor, o que reduz muito as pausas no consumo. Ele é opt-in no consumidor: o padrão continua sendo `group.protocol=classic`, e o novo exige `group.protocol=consumer` (e não aceita assignors customizados no cliente). Já as **filas no Kafka** (share groups, KIP-932), em que vários consumidores dividem as mensagens de uma mesma partição, como numa fila tradicional (aula 9.2), sem o limite "um consumidor por partição", foram declaradas prontas para produção no Kafka **4.2** (fev/2026): antes disso eram early access (4.0) ou preview. Clusters antigos com ZooKeeper precisam migrar para o KRaft passando pela versão 3.9 (a ponte suportada) antes de atualizar para o Kafka 4. Requisitos de Java no 4.x: clientes e Streams, Java 11; brokers, Connect e ferramentas, Java 17.
 
 Com share groups, cada mensagem é confirmada individualmente, como numa fila, e a ordem dentro da partição deixa de ser garantida. Eles servem para tarefas independentes; para eventos em que a ordem por entidade importa, os consumer groups continuam sendo a escolha.
 
@@ -73,12 +96,16 @@ Com share groups, cada mensagem é confirmada individualmente, como numa fila, e
 - [ ] Sei quando o offset é commitado e o que isso implica
 - [ ] Sei os riscos de chaves quentes e de aumentar o número de partições
 - [ ] Sei o que `acks=all` com `min.insync.replicas=2` garante
+- [ ] Sei explicar ISR, high watermark e o que acontece quando o líder cai
+- [ ] Sei o que mudou no Kafka 4 (KRaft, novo protocolo de consumidores, share groups) e como medir o lag
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P2-11 — Kafka in the local platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P2-11-kafka-in-the-local-platform.md)
+
+**Versões verificadas em nov/2026:** Apache Kafka 4.4 (share groups em produção desde a 4.2), Spring Kafka 4.1 com Spring Boot 4.1
 
 ---
 

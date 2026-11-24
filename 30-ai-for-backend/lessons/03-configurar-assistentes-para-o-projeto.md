@@ -1,6 +1,6 @@
 # 30.3 Configurar assistentes para o projeto
 
-Repetir as mesmas explicações a cada pedido desperdiça tempo e gera inconsistência. As ferramentas de código atuais leem um **arquivo de instruções do projeto** no repositório (com nomes como `AGENTS.md`, `CLAUDE.md` ou `.github/copilot-instructions.md`, conforme a ferramenta) e o incluem automaticamente no contexto. É o "onboarding" do assistente no seu projeto.
+Repetir as mesmas explicações a cada pedido desperdiça tempo e gera inconsistência. As ferramentas de código atuais leem um **arquivo de instruções do projeto** no repositório e o incluem automaticamente no contexto. Prefira o **`AGENTS.md`**: é um formato aberto, hoje mantido pela Agentic AI Foundation (Linux Foundation, a mesma que hospeda o MCP) e lido por muitas ferramentas (Codex, Cursor, Gemini CLI e o GitHub Copilot, entre outras). Ferramentas com arquivo próprio (`CLAUDE.md`, `.github/copilot-instructions.md`) podem apenas apontar para ele, em vez de duplicar o conteúdo; confirme na documentação da sua ferramenta como ela lê o arquivo. É o "onboarding" do assistente no seu projeto.
 
 O que colocar:
 
@@ -18,7 +18,7 @@ Plataforma de cobrança: serviços de dívidas, acordos, pagamentos e notificaç
 Arquitetura hexagonal por módulo (ver docs/arquitetura.md e docs/adr/).
 
 ## Stack
-Java 25, Spring Boot 4, PostgreSQL 17, Kafka, Testcontainers, ArchUnit.
+Java 25, Spring Boot 4, PostgreSQL 18, Kafka, Testcontainers, ArchUnit.
 
 ## Comandos
 - Compilar e testar: ./mvnw verify
@@ -37,7 +37,7 @@ Java 25, Spring Boot 4, PostgreSQL 17, Kafka, Testcontainers, ArchUnit.
 - Colocar dados reais de devedores em testes, logs ou exemplos.
 ```
 
-Além das instruções, muitas ferramentas permitem dar **ferramentas extras** ao assistente pelo **MCP** (Model Context Protocol), um padrão aberto para conectar modelos a sistemas externos: o banco de desenvolvimento, o gerenciador de tickets, a documentação interna. E permitem definir **permissões**: quais comandos o agente pode executar sem perguntar.
+Além das instruções, muitas ferramentas permitem dar **ferramentas extras** ao assistente pelo **MCP** (Model Context Protocol), um padrão aberto para conectar modelos a sistemas externos: o banco de desenvolvimento, o gerenciador de tickets, a documentação interna. E permitem definir **permissões**: quais comandos o agente pode executar sem perguntar. Um servidor MCP é um endpoint como outro qualquer: dá acesso a dados e ações com a identidade de quem o usa, então ferramentas de terceiros pedem a mesma desconfiança de uma dependência (descrições maliciosas podem manipular o agente) e acesso mínimo (aula 30.6).
 
 Cuidados: o arquivo de instruções é lido por uma ferramenta que pode enviar o conteúdo a um fornecedor externo, então nada de segredos nele; mantenha-o curto e atualizado (instruções desatualizadas pioram o resultado); e trate mudanças nele como mudanças de código, com revisão.
 
@@ -55,6 +55,8 @@ Cuidados: o arquivo de instruções é lido por uma ferramenta que pode enviar o
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P6-02 — Instruction file for coding assistants](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P6-02-instruction-file-for-coding-assistants.md)
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4, PostgreSQL 18 (a 19 foi lançada em 19/11/2026), MCP spec 2026-07-28, AGENTS.md sob a Agentic AI Foundation.
 
 ---
 

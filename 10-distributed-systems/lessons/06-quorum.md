@@ -29,7 +29,7 @@ No Cassandra, isso aparece como o *consistency level* de cada operação (`ONE`,
 
 ## Os limites do quorum
 
-**Sloppy quorum** e **hinted handoff** aceitam escritas em nós substitutos quando as réplicas certas estão fora, devolvendo os dados depois: ganham disponibilidade, mas perdem a garantia de leitura atualizada. Mesmo com R + W > N, há casos de borda (escritas concorrentes, uma escrita que falha no meio) que não resultam em linearizabilidade. É por isso que bancos baseados em quorum documentam suas garantias com tanto cuidado.
+**Sloppy quorum** e **hinted handoff** aceitam escritas em nós substitutos quando as réplicas certas estão fora, devolvendo os dados depois: ganham disponibilidade, mas perdem a garantia de leitura atualizada. O Dynamo do paper e o Riak usam sloppy quorum; no Cassandra, o hinted handoff existe, mas as *hints* não contam para o quórum (exceto no nível `ANY`). Mesmo com R + W > N, há casos de borda (escritas concorrentes, uma escrita que falha no meio) que não resultam em linearizabilidade. É por isso que bancos baseados em quorum documentam suas garantias com tanto cuidado. Quando você precisa mesmo de linearizabilidade nesses bancos, o escape é uma operação condicional: as transações leves (LWT, `IF NOT EXISTS`/`IF coluna = valor`) do Cassandra usam Paxos para um compare-and-set linearizável, a um custo bem maior de latência.
 
 Dois casos para entender o problema:
 

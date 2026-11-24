@@ -7,7 +7,8 @@ Uma funcionalidade com IA que funciona na demonstração pode ficar cara, lenta 
 - **Escolher o menor modelo que atende** ao nível de qualidade definido pela avaliação (aula 30.8). Tarefas simples (classificar, extrair) raramente precisam do modelo maior.
 - **Reduzir o contexto:** enviar só o necessário (os trechos relevantes, não o histórico inteiro).
 - **Limitar a saída** (`max-tokens`) e pedir respostas objetivas.
-- **Cache:** de respostas idênticas na aplicação (tópico 11), e o **cache de prompt** dos fornecedores, que cobra menos pela parte repetida das instruções.
+- **Cache:** de respostas idênticas na aplicação (tópico 11), e o **cache de prompt** dos fornecedores, que cobra menos pela parte repetida das instruções. Os detalhes variam por fornecedor, mas a lógica é a mesma: o cache cobre só um **prefixo idêntico** do prompt (as instruções e os exemplos precisam vir **primeiro** e não mudar de uma chamada para outra; qualquer dado variável, como a data ou o nome do usuário, vai depois); há um tamanho mínimo de prefixo para o cache valer; o cache expira depois de alguns minutos sem uso; e, em vários fornecedores, **gravar** no cache custa um pouco mais que a entrada normal, enquanto **ler** dele custa bem menos. Compensa quando o mesmo prefixo é usado muitas vezes em pouco tempo.
+- **Tokens de raciocínio:** modelos que "pensam" antes de responder (*extended thinking*, *reasoning*) geram tokens de raciocínio que são **cobrados como saída**, mesmo quando não aparecem na resposta. Uma classificação que devolve 10 tokens pode consumir centenas de tokens de raciocínio. Limite o orçamento de raciocínio (os fornecedores oferecem um parâmetro para isso), ou desligue-o, nas tarefas que não precisam dele, e meça o custo real por chamada.
 - **Processamento em lote** para o que não é urgente (classificar as mensagens da noite): muitos fornecedores oferecem APIs de lote mais baratas.
 - **Orçamentos e alertas** por funcionalidade (tópico 27).
 
@@ -38,6 +39,7 @@ Estimativa de custo mensal (exemplo, com preços fictícios):
 - [ ] Uso streaming ou processamento assíncrono para lidar com a latência
 - [ ] Monitoro tokens, custo, latência e erros por funcionalidade
 - [ ] Meço tokens por chamada e por funcionalidade desde o início
+- [ ] Sei como o cache de prompt funciona (prefixo estável) e por que os tokens de raciocínio pesam no custo
 
 ## Tickets do projeto depois desta aula
 

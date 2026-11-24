@@ -69,7 +69,7 @@ Regra prática: se os casos diferem **só no nome**, use enum. Se diferem **nos 
 - **Mudanças guiadas pelo compilador:** um caso novo vira uma lista de erros de compilação, em vez de comportamento errado silencioso em produção.
 - **Documentação viva:** a declaração mostra todas as variações num só lugar.
 - **Base para pattern matching exaustivo** (aula 1.3) e para o estilo orientado a dados (aula 1.4).
-- **Resultados explícitos de operações:** `sealed interface ResultadoPagamento permits Aprovado, SaldoInsuficiente, ContaBloqueada` obriga quem chama a tratar cada resultado, ao contrário de uma exceção que pode ser ignorada (aula 4.8).
+- **Resultados explícitos de operações:** `sealed interface ResultadoPagamento permits Aprovado, SaldoInsuficiente, ContaBloqueada` torna o tratamento de cada resultado explícito e verificado pelo compilador quando se usa um `switch` (aula 1.3). Isso não impede quem chama de simplesmente ignorar o valor devolvido; a vantagem sobre uma exceção é que os resultados possíveis aparecem no tipo, e cada um pode carregar os seus dados (aula 4.8).
 
 ## Desvantagens e limites
 
@@ -85,6 +85,9 @@ Regra prática: se os casos diferem **só no nome**, use enum. Se diferem **nos 
 - **Records combinam naturalmente com sealed:** como records são `final`, basta declará-los como implementações da interface selada.
 - **Hierarquias em mais de um nível:** um subtipo pode ser outra interface selada, o que permite agrupar casos (`sealed interface Encerrada extends StatusCobranca permits Paga, Cancelada`). Um switch pode então tratar `Encerrada` de uma vez ou cada caso separadamente.
 - **Reflexão:** `StatusCobranca.class.getPermittedSubclasses()` devolve os subtipos, útil em testes que verificam, por exemplo, que todo estado tem uma tradução ou um template de mensagem.
+- **A JVM também confere:** a lista de `permits` vai para o `.class` (atributo `PermittedSubclasses`), e a JVM recusa carregar uma classe que declara estender um tipo selado sem estar na lista. Por isso, quando uma biblioteca selada é recompilada com um caso novo e a aplicação não, o problema aparece em tempo de execução (um `switch` lança `MatchException`, aula 1.3), e não silenciosamente.
+- **Sealed combina com generics:** `sealed interface Resultado<T> permits Sucesso, Falha` funciona normalmente (aula 1.9).
+- **No módulo de código:** `DebtEvent` (`01-modern-java/src`) é uma interface selada com três records e um `switch` exaustivo sem `default`; `InvoiceStatus` modela o `StatusCobranca` desta aula, com um dado diferente por estado.
 - **Sealed não substitui encapsulamento:** ele controla quem pode **criar subtipos**, não quem pode **criar instâncias**. Qualquer código pode fazer `new Paga(...)`. Se só o domínio deve poder mudar o estado, as transições devem ficar em métodos do agregado (tópico 21).
 
 ## Quando usar e quando evitar
@@ -100,6 +103,8 @@ Regra prática: se os casos diferem **só no nome**, use enum. Se diferem **nos 
 - [ ] Sei explicar por que o compilador consegue checar exaustividade
 - [ ] Sei escolher entre enum e sealed
 - [ ] Sei como mapear uma hierarquia selada para JSON e para o banco
+
+**Versões verificadas em nov/2026:** Java 25 (sealed classes finais desde o Java 17)
 
 ---
 

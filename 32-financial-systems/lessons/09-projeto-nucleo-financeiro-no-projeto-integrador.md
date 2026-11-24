@@ -14,7 +14,17 @@ O projeto junta as aulas num núcleo financeiro do projeto integrador. É um exc
 
 **Por que este é o último projeto?** Porque ele junta quase tudo o que foi estudado: modelagem de dinheiro e de domínio (tópicos 1, 21 e 32), transações e locks (tópico 7), idempotência e mensageria (tópicos 8 e 9), consistência distribuída (tópico 10), resiliência com parceiros (tópico 12), auditoria e segurança (tópico 19) e documentação das decisões (tópicos 24 e 26). É também um ótimo material para entrevistas: um sistema financeiro bem feito, com as decisões explicadas, demonstra exatamente o que se espera de um sênior ou staff.
 
-**Exercício:** implemente as nove etapas, uma por vez, e escreva um design doc (tópico 26) explicando o desenho do ledger e do fluxo de repasse, com as alternativas consideradas. Use esse design doc como base para a sua história de "projeto mais complexo" em entrevistas.
+**Exercício:** este é um projeto de várias semanas, não de uma tarde. Implemente em marcos, cada um com um critério de aceite verificável por teste:
+
+| Marco | Etapas | Critério de aceite |
+|---|---|---|
+| 1. Fundação | 1 e 2 | testes de propriedade mostram que nenhuma operação de `Dinheiro` perde centavos e que todo lançamento soma zero; não existe `UPDATE` de saldo no código |
+| 2. Dinheiro entrando | 3, 4 e 5 | um `camt.053` de teste com 1.000 movimentos é importado; mais de 95% conciliam sozinhos e o resto aparece na fila de exceções; uma devolução tardia reverte o pagamento no ledger |
+| 3. Dinheiro saindo | 6 | um teste derruba o processo entre enviar o `pain.001` e registrar o envio, e o repasse não é pago duas vezes (aula 32.6) |
+| 4. Regras e controles | 7 e 8 | os 15 casos de referência de juros passam; um usuário não consegue aprovar o próprio desconto, e duas aprovações simultâneas lançam uma vez só |
+| 5. Operação | 9 | o job diário roda, e um saldo materializado alterado à mão (aula 32.2) dispara o alerta |
+
+Depois, escreva um design doc (tópico 26) explicando o desenho do ledger e do fluxo de repasse, com as alternativas consideradas. Use esse design doc como base para a sua história de "projeto mais complexo" em entrevistas.
 
 - [ ] Implementei um núcleo financeiro com ledger, conciliação e controles
 - [ ] Consigo explicar o desenho e as alternativas em entrevistas

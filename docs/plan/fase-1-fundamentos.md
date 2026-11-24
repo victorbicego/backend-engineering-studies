@@ -1,6 +1,6 @@
 # Fase 1 — Fundamentos de engenharia sênior
 
-Cada tópico traz os conceitos na ordem em que devem ser estudados, os erros mais comuns, exercícios em três níveis, perguntas de entrevista e o entregável para o seu repositório.
+Cada tópico traz os conceitos na ordem em que devem ser estudados (cada conceito corresponde a uma aula `N.M` em `NN-tópico/lessons/`, salvo onde indicado), os erros mais comuns, exercícios em três níveis, perguntas de entrevista e o entregável para o seu repositório (a pasta do tópico, `NN-nome-do-tópico/`; veja "Onde fica o código" no [README do plano](README.md)).
 
 ## 1. Java moderno
 
@@ -40,7 +40,7 @@ O objetivo é escrever Java de 2026, não Java 8 com sintaxe nova: usar os recur
 
 **Recursos:** dev.java (seções de records, sealed classes e pattern matching), episódios do JEP Café, artigo "Data Oriented Programming in Java" de Brian Goetz.
 
-**Entregável:** módulo `java-moderno/` com o interpretador de expressões, testes e um README comparando a versão orientada a dados com uma versão orientada a objetos clássica.
+**Entregável:** pasta `01-modern-java/` (módulo Maven) com o interpretador de expressões, testes e um README comparando a versão orientada a dados com uma versão orientada a objetos clássica.
 
 ## 2. JVM por dentro e performance
 
@@ -81,7 +81,7 @@ O objetivo é diagnosticar sozinho por que um serviço está lento, consumindo m
 
 **Recursos:** livro *Optimizing Java* (Evans, Gough, Newland), documentação do JDK Mission Control, palestras de Aleksey Shipilëv sobre JMH, blog do async-profiler.
 
-**Entregável:** módulo `jvm-diagnostico/` com o serviço com leak, os scripts de carga, prints do MAT e do flame graph e um README com o passo a passo da investigação, no formato de um runbook.
+**Entregável:** pasta `02-jvm-internals-performance/` com o serviço com leak, os scripts de carga, prints do MAT e do flame graph e um README com o passo a passo da investigação, no formato de um runbook.
 
 ## 3. Concorrência
 
@@ -96,7 +96,7 @@ O objetivo é escrever código concorrente correto e saber explicar por que ele 
 5. **Executors:** pools de threads, dimensionamento (CPU-bound vs I/O-bound), filas e políticas de rejeição, desligamento correto.
 6. **CompletableFuture:** composição (`thenCompose`, `thenCombine`, `allOf`), tratamento de erros, qual executor roda cada etapa.
 7. **Virtual threads:** como funcionam (carrier threads, montagem e desmontagem), quando ajudam, pinning, por que não usar pool de virtual threads, `ThreadLocal` vs scoped values.
-8. **Structured concurrency:** `StructuredTaskScope`, cancelamento e propagação de erros entre subtarefas.
+8. **Structured concurrency:** `StructuredTaskScope` (preview no Java 25 e ainda em preview no JDK 27: exige `--enable-preview` e a API mudou entre versões), cancelamento e propagação de erros entre subtarefas; scoped values.
 9. **Problemas de vivacidade:** deadlock, livelock, starvation e como diagnosticar com thread dumps.
 10. **Testando código concorrente:** testes de estresse com largada simultânea, Awaitility, código determinístico para testes, jcstress e Lincheck.
 
@@ -112,7 +112,7 @@ O objetivo é escrever código concorrente correto e saber explicar por que ele 
 - *Básico:* crie um contador incrementado por 100 threads; mostre o resultado errado e corrija com `synchronized`, `AtomicLong` e `LongAdder`, medindo a performance de cada um.
 - *Intermediário:* implemente um cache com `ConcurrentHashMap.computeIfAbsent` que garanta que cada valor caro é calculado uma única vez, mesmo com chamadas simultâneas.
 - *Intermediário:* implemente um rate limiter token bucket thread-safe e teste com carga concorrente.
-- *Avançado:* faça um serviço que chama 3 APIs lentas: versão sequencial, com `CompletableFuture` e com virtual threads + `StructuredTaskScope`; inclua timeout e cancelamento quando uma falha. Compare código, latência e comportamento em erro.
+- *Avançado:* faça um serviço que chama 3 APIs lentas: versão sequencial, com `CompletableFuture` e com virtual threads + `StructuredTaskScope` (preview: compile e execute com `--enable-preview`; não use em produção); inclua timeout e cancelamento quando uma falha. Compare código, latência e comportamento em erro.
 - *Avançado:* provoque pinning de virtual threads com `synchronized` e I/O, detecte com JFR e corrija.
 
 **Perguntas de entrevista**
@@ -122,9 +122,9 @@ O objetivo é escrever código concorrente correto e saber explicar por que ele 
 - Quando virtual threads não ajudam?
 - Como você encontraria um deadlock em produção?
 
-**Recursos:** livro *Java Concurrency in Practice* (Brian Goetz) — antigo, mas os capítulos 1 a 8 continuam essenciais; JEPs 444 (virtual threads) e de structured concurrency; palestras de Ron Pressler.
+**Recursos:** livro *Java Concurrency in Practice* (Brian Goetz) — antigo, mas os capítulos 1 a 8 continuam essenciais; JEPs 444 (virtual threads) e de structured concurrency (ainda em preview; acompanhe o JEP vigente); palestras de Ron Pressler.
 
-**Entregável:** módulo `concorrencia/` com o rate limiter, o cache e o agregador de APIs, testes de carga concorrente e um README com a tabela de comparação.
+**Entregável:** pasta `03-concurrency/` com o rate limiter, o cache e o agregador de APIs, testes de carga concorrente e um README com a tabela de comparação.
 
 ## 4. Design de código e padrões
 
@@ -165,7 +165,7 @@ O objetivo é escrever código fácil de mudar e saber argumentar, num code revi
 
 **Recursos:** *Refactoring* (Martin Fowler, 2ª edição), *Head First Design Patterns*, site refactoring.guru (gratuito), *A Philosophy of Software Design* (John Ousterhout).
 
-**Entregável:** módulo `design/` com o Gilded Rose refatorado (com histórico de commits mostrando os passos) e o cálculo de encargos nas duas versões, com um README comparando.
+**Entregável:** pasta `04-code-design-patterns/` com o Gilded Rose refatorado (com histórico de commits mostrando os passos) e o cálculo de encargos nas duas versões, com um README comparando.
 
 ## 5. Testes e qualidade
 
@@ -175,13 +175,13 @@ O objetivo é ter testes que permitem mudar o código com confiança e saber def
 
 1. **Para que servem testes:** confiança para mudar, documentação viva, feedback rápido. Cobertura alta não garante nada disso.
 2. **Pirâmide e alternativas:** unitários, integração, ponta a ponta; o "troféu de testes"; o custo e a velocidade de cada camada.
-3. **Bons testes unitários:** testar comportamento e não implementação, padrão Arrange-Act-Assert, nomes descritivos, AssertJ, testes parametrizados no JUnit 5.
+3. **Bons testes unitários:** testar comportamento e não implementação, padrão Arrange-Act-Assert, nomes descritivos, AssertJ, testes parametrizados no JUnit 6 (Jupiter 6; o `pom.xml` do repositório é a fonte da verdade para a versão).
 4. **Test doubles:** mock, stub, fake e spy; quando mockar (fronteiras externas) e quando não (seu próprio domínio); o problema dos testes que só verificam chamadas de mock.
 5. **Testes de integração:** Testcontainers (PostgreSQL, Kafka, Redis), `@SpringBootTest` vs test slices (`@DataJpaTest`, `@WebMvcTest`), tempo de execução da suíte.
 6. **Testes de contrato:** consumer-driven contracts com Pact ou Spring Cloud Contract para integração entre serviços.
 7. **Mutation testing:** PIT para medir se os testes realmente detectam bugs.
 8. **Testes de arquitetura:** ArchUnit para garantir regras de dependência entre camadas e módulos.
-9. **Outros tipos:** property-based testing (jqwik), testes de carga (k6, Gatling), testes de tempo com `Clock` injetado.
+9. **Outros tipos:** property-based testing (jqwik; confira a compatibilidade da versão do jqwik com o JUnit Platform 6 usado no projeto antes de adotá-lo), testes de carga (k6, Gatling), testes de tempo com `Clock` injetado.
 10. **TDD:** o ciclo vermelho-verde-refatorar e quando ele ajuda mais (regras de negócio complexas).
 11. **APIs, clientes HTTP e mensageria:** MockMvcTester, WireMock para simular falhas de parceiros, consumidores Kafka com Testcontainers e Awaitility.
 
@@ -209,7 +209,7 @@ O objetivo é ter testes que permitem mudar o código com confiança e saber def
 
 **Recursos:** *Unit Testing: Principles, Practices, and Patterns* (Vladimir Khorikov) — o melhor livro do tema; documentação do Testcontainers; *Test Driven Development: By Example* (Kent Beck).
 
-**Entregável:** módulo `testes/` com exemplos de cada tipo de teste e um documento curto de "estratégia de testes" para o projeto integrador.
+**Entregável:** pasta `05-testing-quality/` com exemplos de cada tipo de teste e um documento curto de "estratégia de testes" para o projeto integrador.
 
 ## 6. Spring a fundo
 
@@ -225,7 +225,7 @@ O objetivo é entender o que o Spring faz por baixo, para que nenhum comportamen
 6. **Spring Security:** cadeia de filtros, autenticação vs autorização, resource server com JWT, method security, CORS e CSRF.
 7. **Web:** ciclo de uma requisição no Spring MVC, tratamento global de erros (`@ControllerAdvice`, Problem Details RFC 9457), validação, WebFlux em nível conceitual e quando (não) usar.
 8. **Operação:** Actuator, Micrometer, graceful shutdown, configuração externalizada e profiles.
-9. **Novidades:** Spring Boot 3.x e 4 (versionamento de API nativo, JSpecify, Jackson 3, resiliência no core), `RestClient`, suporte a virtual threads, Spring Modulith, native image com GraalVM.
+9. **Novidades (duas aulas: 6.9 Spring Boot 3 e 6.10 Spring Boot 4 e Spring Framework 7):** Spring Boot 3.x e 4 (versionamento de API nativo, JSpecify, Jackson 3, resiliência no core), `RestClient`, suporte a virtual threads, Spring Modulith, native image com GraalVM.
 
 **Erros comuns**
 
@@ -251,7 +251,7 @@ O objetivo é entender o que o Spring faz por baixo, para que nenhum comportamen
 
 **Recursos:** documentação oficial do Spring Framework (seções Core e Data Access), cursos da Spring Academy, palestras de Josh Long e de Thorben Janssen sobre Hibernate, livro *High-Performance Java Persistence* (Vlad Mihalcea).
 
-**Entregável:** módulo `spring/` com o starter de auditoria publicado como dependência e os testes que demonstram as armadilhas de `@Transactional`.
+**Entregável:** pasta `06-spring-deep-dive/` com o starter de auditoria publicado como dependência e os testes que demonstram as armadilhas de `@Transactional`.
 
 ## 7. Bancos de dados relacionais a fundo
 
@@ -294,4 +294,4 @@ O objetivo é fazer queries rápidas e garantir dados corretos sob concorrência
 
 **Recursos:** site *Use The Index, Luke* (gratuito, de Markus Winand), documentação do PostgreSQL (capítulos de MVCC e de índices), *High-Performance Java Persistence* (Vlad Mihalcea), blog e vídeos de Hussein Nasser.
 
-**Entregável:** módulo `banco/` com os scripts de geração de dados, as queries antes e depois, a fila com `SKIP LOCKED` e um README com as lições de cada otimização.
+**Entregável:** pasta `07-relational-databases/` (o código de aplicação vai para o projeto integrador) com os scripts de geração de dados, as queries antes e depois, a fila com `SKIP LOCKED` e um README com as lições de cada otimização.

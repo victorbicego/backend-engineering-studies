@@ -16,7 +16,7 @@ Os algoritmos essenciais:
 | BFS (busca em largura) | Menor caminho em grafos **sem peso** | O(V + E) |
 | Ordenação topológica | Ordem que respeita dependências; detectar ciclos | O(V + E) |
 | Dijkstra | Menor caminho com pesos **não negativos** | O((V + E) log V) |
-| Union-Find | Agrupar elementos conectados, dinamicamente | Quase O(1) por operação |
+| Union-Find | Agrupar elementos conectados, dinamicamente | O(α(n)) amortizado por operação (α cresce tão devagar que é praticamente constante) |
 
 ```java
 // DFS numa grade: contar ilhas ('1' = terra, '0' = água)
@@ -28,11 +28,27 @@ int contarIlhas(char[][] grade) {
     return ilhas;
 }
 
+// Atenção: este DFS recursivo pode estourar a pilha numa grade grande (com ~10⁵ células conectadas já é arriscado
+// na pilha padrão da JVM) e altera a entrada. Pergunte se pode mutar a entrada; senão, use uma matriz 'visitado'.
 void afundar(char[][] grade, int l, int c) {
     if (l < 0 || c < 0 || l >= grade.length || c >= grade[0].length || grade[l][c] != '1') return;
     grade[l][c] = '0';                                    // marca como visitado
     afundar(grade, l + 1, c); afundar(grade, l - 1, c);
     afundar(grade, l, c + 1); afundar(grade, l, c - 1);
+}
+
+// Versão iterativa (pilha explícita): sem risco de StackOverflowError
+void afundarIterativo(char[][] grade, int linha, int coluna) {
+    Deque<int[]> pilha = new ArrayDeque<>();
+    pilha.push(new int[]{linha, coluna});
+    while (!pilha.isEmpty()) {
+        int[] p = pilha.pop();
+        int l = p[0], c = p[1];
+        if (l < 0 || c < 0 || l >= grade.length || c >= grade[0].length || grade[l][c] != '1') continue;
+        grade[l][c] = '0';
+        pilha.push(new int[]{l + 1, c}); pilha.push(new int[]{l - 1, c});
+        pilha.push(new int[]{l, c + 1}); pilha.push(new int[]{l, c - 1});
+    }
 }
 
 // BFS: menor número de passos de 'origem' até 'destino' num grafo sem pesos
@@ -52,6 +68,10 @@ int menorCaminho(Map<Integer, List<Integer>> grafo, int origem, int destino) {
     return -1;
 }
 ```
+
+Duas variações de BFS que aparecem muito. **BFS de várias fontes** (Rotting Oranges): enfileire todas as fontes de uma vez, com distância 0, e rode a BFS normalmente; o resultado é a distância até a fonte mais próxima. **Reconstruir o caminho:** guarde, para cada vértice, de quem ele foi descoberto (`pai.put(vizinho, v)`) e, ao chegar ao destino, volte pelos pais até a origem. Memória: a lista de adjacência usa O(V + E), e a fila da BFS ou a pilha do DFS, O(V).
+
+**Detectar ciclos** depende do tipo de grafo. Num grafo **direcionado**, o Kahn (abaixo) já detecta: se sobrarem vértices sem grau zero, há ciclo; no DFS, marque cada vértice com três cores (não visitado, na pilha da recursão atual, concluído) e há ciclo se uma aresta chegar a um vértice "na pilha". Num grafo **não direcionado**, há ciclo quando uma aresta liga dois vértices que já estão no mesmo grupo: é exatamente o `unir(a, b)` do Union-Find devolver `false` (Redundant Connection).
 
 A **ordenação topológica** (algoritmo de Kahn) resolve problemas de dependência, que aparecem muito na vida real: ordem de execução de migrações, de jobs, de deploy de serviços.
 
@@ -117,7 +137,7 @@ class UniaoBusca {
 
     int raiz(int x) {
         while (pai[x] != x) {
-            pai[x] = pai[pai[x]];                         // compressão de caminho: achata a árvore
+            pai[x] = pai[pai[x]];                         // path halving (variante da compressão de caminho): achata a árvore
             x = pai[x];
         }
         return x;
@@ -136,15 +156,16 @@ class UniaoBusca {
 
 **DFS ou BFS?** BFS quando a pergunta é sobre a **menor distância** em número de passos (num grafo sem pesos), porque ela visita os vértices em ordem de distância. DFS quando a pergunta é sobre explorar tudo, detectar ciclos ou percorrer componentes; é mais simples de escrever recursivamente. Para "contar ilhas", as duas funcionam.
 
-**Por que o Dijkstra não funciona com pesos negativos?** Porque ele assume que, quando um vértice sai do heap, a distância dele é definitiva; com uma aresta negativa, um caminho mais longo poderia chegar depois com custo menor. Para pesos negativos, existe o Bellman-Ford, mais lento.
+**Por que o Dijkstra não funciona com pesos negativos?** Porque ele assume que, quando um vértice sai do heap, a distância dele é definitiva; com uma aresta negativa, um caminho mais longo poderia chegar depois com custo menor. Para pesos negativos, existe o Bellman-Ford (O(V·E), que também detecta ciclos negativos). Outros nomes que vale reconhecer, sem implementar: **Floyd-Warshall** (menor caminho entre todos os pares, O(V³)), **0-1 BFS** (pesos só 0 ou 1, com um deque) e **árvore geradora mínima** (conectar todos os vértices com o menor custo total: Kruskal, que é ordenar as arestas e usar o `UniaoBusca` acima para ignorar as que fecham ciclo, ou Prim, que usa um heap como o Dijkstra).
 
-**Problemas para praticar:** Number of Islands, Max Area of Island, Clone Graph, Rotting Oranges, Pacific Atlantic Water Flow, Course Schedule, Course Schedule II, Number of Connected Components in an Undirected Graph, Redundant Connection, Network Delay Time, Word Ladder (difícil).
+**Problemas para praticar.** Núcleo (faça estes): Number of Islands, Rotting Oranges, Course Schedule II, Redundant Connection, Network Delay Time. Opcionais: Max Area of Island, Clone Graph (DFS com um `Map` do vértice original para a cópia), Pacific Atlantic Water Flow, Course Schedule, Number of Connected Components in an Undirected Graph, Word Ladder (difícil). Este é o tópico mais denso do plano: reserve o tempo previsto na aula 29.17.
 
-**Exercício:** resolva os problemas da lista. Depois implemente a deduplicação de devedores com Union-Find: dada uma lista de cadastros (id, e-mail, telefone), agrupe os que compartilham qualquer contato, direta ou indiretamente, com testes para cadeias como A-B por e-mail e B-C por telefone.
+**Exercício:** resolva os problemas núcleo. Depois implemente a deduplicação de devedores com Union-Find: dada uma lista de cadastros (id, e-mail, telefone), agrupe os que compartilham qualquer contato, direta ou indiretamente, com testes para cadeias como A-B por e-mail e B-C por telefone.
 
 - [ ] Sei representar grafos e reconhecer problemas que são grafos disfarçados
 - [ ] Sei implementar DFS, BFS e ordenação topológica
-- [ ] Sei quando usar Dijkstra e Union-Find
+- [ ] Sei detectar ciclos em grafos direcionados e não direcionados
+- [ ] Sei quando usar Dijkstra e Union-Find, e que existem Bellman-Ford, Floyd-Warshall e árvore geradora mínima
 - [ ] Sei escolher entre BFS e DFS pela pergunta do problema
 
 ## Tickets do projeto depois desta aula

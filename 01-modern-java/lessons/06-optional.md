@@ -56,18 +56,20 @@ O segundo estilo lê como uma frase: "busque o cliente, pegue o contato financei
 
 - **Campos:** `Optional` não é serializável, não é suportado como campo pelo JPA e ocupa um objeto a mais por instância. Se um campo é opcional, deixe-o anulável (marcado com `@Nullable`, aula 4.9) e, se quiser, exponha um getter que devolve `Optional`.
 - **Parâmetros:** um parâmetro `Optional` obriga quem chama a embrulhar valores (`metodo(Optional.of(x))`) e ainda permite passar `null` no lugar do próprio `Optional`. Prefira sobrecarga (`buscar(id)` e `buscar(id, filtro)`) ou um parâmetro anulável documentado.
-- **DTOs de API:** o Jackson só suporta `Optional` com um módulo extra, e o JSON não distingue bem "ausente" de "nulo" assim. Use campos anuláveis e Bean Validation.
+- **DTOs de API:** no Jackson 2 (Spring Boot 3), `Optional` exige o módulo extra `jackson-datatype-jdk8`; no Jackson 3 (padrão do Spring Boot 4) esse suporte já vem no `jackson-databind`. Mesmo assim, evite: o JSON não distingue bem "ausente" de "nulo" com `Optional`. Use campos anuláveis e Bean Validation.
 - **Records:** um componente `Optional` funciona, mas herda os mesmos problemas de campo. Prefira componente anulável com acessor auxiliar quando for realmente opcional.
 
 ## Optional e o Spring Data
 
-Métodos de repositório como `findById` devolvem `Optional` exatamente pelo motivo certo: o registro pode não existir. Métodos derivados também podem declarar `Optional<Fatura> findByCredorIdAndNumero(...)`. O padrão "buscar ou criar" (usado na aula sobre registro idempotente) fica natural:
+Métodos de repositório como `findById` devolvem `Optional` exatamente pelo motivo certo: o registro pode não existir. Métodos derivados também podem declarar `Optional<Fatura> findByCredorIdAndNumero(...)`. O padrão "buscar ou criar" fica natural:
 
 ```java
 return repo.findByCredorIdAndNumero(credorId, numero)
     .map(existente -> new Resultado(existente, false))
-    .orElseGet(() -> new Resultado(repo.save(nova), true));
+    .orElseGet(() -> new Resultado(repo.save(nova), true));   // "nova" é a fatura montada a partir do pedido
 ```
+
+Cuidado: isso é *check-then-act* (verifica e depois age), e duas requisições simultâneas podem não encontrar nada e criar duas faturas iguais. O código só é de fato idempotente com uma restrição `UNIQUE (credor_id, numero)` no banco (aula 7.6) e o tratamento da `DataIntegrityViolationException` (repetindo a busca quando ela ocorre), ou com um `INSERT ... ON CONFLICT`. A idempotência de ponta a ponta é assunto da aula 8.3.
 
 ## Custo
 
@@ -79,12 +81,15 @@ Criar um `Optional` aloca um objeto pequeno, que o JIT frequentemente elimina (e
 - [ ] Sei encadear `map`, `flatMap`, `filter` e `orElseThrow`
 - [ ] Sei onde não usar `Optional` e o que usar no lugar
 - [ ] Sei juntar vários `Optional` com `stream()` e `flatMap`
+- [ ] Sei por que "buscar ou criar" com `Optional` não basta para ser idempotente sem uma restrição única no banco
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-06 — Invoice details and idempotent registration](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-06-invoice-details-and-idempotent-registration.md)
+
+**Versões verificadas em nov/2026:** Java 25 (`Optional.orElseThrow()` sem argumento desde o Java 10, `or` e `stream()` desde o 9), Spring Boot 4.1 com Jackson 3 (no Jackson 2: Spring Boot 3)
 
 ---
 

@@ -13,7 +13,7 @@ O número de threads também não pode passar do que os recursos por trás aguen
 
 ## A fila é o ponto mais esquecido
 
-`Executors.newFixedThreadPool(n)` usa uma `LinkedBlockingQueue` **sem limite**. Sob sobrecarga, tarefas se acumulam sem fim: a latência de cada tarefa cresce (ela espera na fila), ninguém percebe porque nenhum erro aparece, e no limite a memória acaba. Uma fila sem limite não resolve sobrecarga, só a esconde e adia. Prefira configurar o `ThreadPoolExecutor` explicitamente:
+`Executors.newFixedThreadPool(n)` usa uma `LinkedBlockingQueue` **sem limite**. Sob sobrecarga, tarefas se acumulam sem fim: a latência de cada tarefa cresce (ela espera na fila), ninguém percebe porque nenhum erro aparece, e no limite a memória acaba. Uma fila sem limite não resolve sobrecarga, só a esconde e adia. O `newCachedThreadPool()` erra para o lado oposto: **não limita as threads** (cria uma nova sempre que não há uma livre), e sob carga pode criar milhares de threads de plataforma e derrubar a JVM. É a mesma classe de problema: nenhum limite, nenhum freio. Já o `newVirtualThreadPerTaskExecutor()` (aula 3.7) também não limita, mas virtual threads são baratas; o que precisa de limite ali são os recursos por trás. Prefira configurar o `ThreadPoolExecutor` explicitamente:
 
 ```java
 var executor = new ThreadPoolExecutor(
@@ -51,25 +51,56 @@ Tarefas enviadas com `submit` guardam qualquer exceção dentro do `Future` devo
 
 ## Desligamento
 
-Pools não desligados impedem a JVM de terminar (threads não daemon) ou perdem tarefas no meio de um deploy. O padrão acima (`shutdown`, esperar, `shutdownNow`) termina o trabalho em andamento com um prazo. Desde o Java 19, `ExecutorService` é `AutoCloseable`: num `try-with-resources`, o `close()` faz o desligamento e espera as tarefas.
+Pools não desligados impedem a JVM de terminar (threads não daemon) ou perdem tarefas no meio de um deploy. O padrão acima (`shutdown`, esperar, `shutdownNow`) termina o trabalho em andamento com um prazo. Desde o Java 19, `ExecutorService` é `AutoCloseable`: num `try-with-resources`, o `close()` faz `shutdown()` e espera as tarefas terminarem, mas **sem prazo**: se uma tarefa nunca termina, o `close()` nunca retorna (aula 3.10 mostra como isso trava um teste). Para ter prazo, use o padrão acima (`shutdown`, `awaitTermination`, `shutdownNow`).
 
 ## No Spring
 
-Configure pools via `ThreadPoolTaskExecutor` (com limites, fila e nomes) em vez de usar o executor padrão, e exponha métricas pelo Micrometer (threads ativas, tamanho da fila, tarefas rejeitadas). Uma fila que cresce é o primeiro sinal de que o pool não está dando conta. Um pool por tipo de trabalho (um para notificações, outro para relatórios) isola falhas: uma dependência lenta não ocupa as threads de tudo (*bulkhead*, aula 12.5). Para tarefas agendadas (`@Scheduled`), lembre que o padrão do Spring é uma única thread para todos os agendamentos; um job lento atrasa os outros.
+**A armadilha do executor padrão.** Sem nenhum `Executor` configurado, o Spring Boot cria o `applicationTaskExecutor`, um `ThreadPoolTaskExecutor` com 8 threads (`spring.task.execution.pool.core-size`) e fila **sem limite** (`queue-capacity`): exatamente o problema da seção "A fila é o ponto mais esquecido", usado por `@Async` e pelo processamento assíncrono do Spring MVC. Com `spring.threads.virtual.enabled=true` (aula 3.7), ele vira um `SimpleAsyncTaskExecutor` com virtual threads: sem pool e sem limite, e as propriedades `spring.task.execution.pool.*` deixam de ter efeito (segundo a documentação do Spring Boot).
+
+Para um trabalho com limites claros, defina o seu próprio pool, com nome, fila limitada, política de rejeição e, se precisar de contexto, um `TaskDecorator`:
+
+```java
+@Bean(name = "notificacaoExecutor", defaultCandidate = false)   // não desbanca o executor automático do Boot
+ThreadPoolTaskExecutor notificacaoExecutor() {
+    var executor = new ThreadPoolTaskExecutor();
+    executor.setThreadNamePrefix("notificacao-");
+    executor.setCorePoolSize(8);
+    executor.setMaxPoolSize(8);
+    executor.setQueueCapacity(500);                              // o padrão do Spring é ilimitado
+    executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+    executor.setTaskDecorator(tarefa -> {                        // copia o MDC para a thread do pool
+        var mdc = MDC.getCopyOfContextMap();
+        return () -> {
+            if (mdc != null) MDC.setContextMap(mdc);
+            try { tarefa.run(); } finally { MDC.clear(); }
+        };
+    });
+    executor.setWaitForTasksToCompleteOnShutdown(true);          // desligamento gracioso
+    executor.setAwaitTerminationSeconds(30);
+    return executor;
+}
+// uso: @Async("notificacaoExecutor") no método
+```
+
+**Métricas.** O Spring Boot instrumenta automaticamente os beans `ThreadPoolTaskExecutor` (e `ThreadPoolTaskScheduler`) no Micrometer, com a tag `name` igual ao nome do bean. As principais: `executor.active` (threads trabalhando), `executor.queued` (tarefas na fila), `executor.queue.remaining` (espaço que resta na fila), `executor.pool.size` e `executor.completed`. Uma fila que cresce é o primeiro sinal de que o pool não está dando conta; alerte por `executor.queued` e `executor.queue.remaining`. As métricas padrão não incluem tarefas rejeitadas: se isso importa, incremente um contador num `RejectedExecutionHandler` próprio.
+
+Um pool por tipo de trabalho (um para notificações, outro para relatórios) isola falhas: uma dependência lenta não ocupa as threads de tudo (*bulkhead*, aula 12.5). Para tarefas agendadas (`@Scheduled`), lembre que o padrão do Spring é uma única thread para todos os agendamentos; um job lento atrasa os outros.
 
 **Exercício:** crie um pool com fila sem limite e outro com fila limitada e `CallerRunsPolicy`. Envie tarefas mais rápido do que elas são processadas e observe, nos dois casos, memória, latência de cada tarefa e comportamento de quem envia.
 
 - [ ] Sei dimensionar pools para CPU e para I/O
-- [ ] Sei por que filas sem limite são perigosas e as políticas de rejeição
+- [ ] Sei por que filas sem limite (`newFixedThreadPool`) e threads sem limite (`newCachedThreadPool`) são perigosas, e as políticas de rejeição
 - [ ] Sei quando o `ThreadPoolExecutor` cria threads além do mínimo
-- [ ] Sei desligar um executor corretamente e não perder exceções
-- [ ] Sei configurar pools no Spring com métricas
+- [ ] Sei desligar um executor corretamente (e que o `close()` não tem prazo) e não perder exceções
+- [ ] Sei configurar pools no Spring (fila limitada, rejeição, métricas) e a armadilha do executor padrão
 
 ## Tickets do projeto depois desta aula
 
 Com esta aula concluída, implemente no [debt-collection-platform](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/backlog.md):
 
 - [P1-12 — Open collection cases for overdue invoices](https://github.com/victorbicego/debt-collection-platform/blob/main/docs/tickets/P1-12-open-collection-cases-for-overdue-invoices.md)
+
+**Versões verificadas em nov/2026:** Java 25, Spring Boot 4.2 (padrões do `applicationTaskExecutor`: 8 threads e fila ilimitada), Micrometer 1.18
 
 ---
 

@@ -33,9 +33,9 @@ Outras armadilhas do JIT:
 
 ## Mitigações para o warm-up
 
-1. **Readiness probe** que só libera tráfego após um aquecimento (por exemplo, chamando os fluxos principais internamente na inicialização). Cuidado com efeitos colaterais: o aquecimento deve usar operações de leitura ou dados de teste, nunca criar cobranças ou enviar e-mails de verdade.
+1. **Readiness probe** que só libera tráfego após um aquecimento (por exemplo, chamando os fluxos principais internamente na inicialização). Para o C2 entrar em ação, o caminho quente precisa rodar **dezenas de milhares de vezes** (os limiares padrão do HotSpot ficam na casa de 5.000 invocações, ou 15.000 contando as voltas de laço); algumas centenas de chamadas quase não mudam nada. O ganho é parcial: o aquecimento sintético raramente cobre todos os tipos e ramos do tráfego real. Confirme com `-XX:+PrintCompilation` ou com o JFR se os métodos chegaram à camada 4 (C2). Cuidado com efeitos colaterais: o aquecimento deve usar operações de leitura ou dados de teste, nunca criar cobranças ou enviar e-mails de verdade.
 2. **Rampa gradual de tráfego** no load balancer para pods novos (*slow start*).
-3. **Cache de AOT, CDS e CRaC** (aula 2.8), para começar já com classes carregadas e, no Java 25, com perfis de execução de um "treino" anterior, encurtando o aquecimento.
+3. **Cache de AOT, CDS e CRaC** (aula 2.8), para começar já com classes carregadas e, no Java 25, com perfis de execução de um "treino" anterior, encurtando o aquecimento. Atenção: no Java 25 o cache de AOT é incompatível com o ZGC (o JEP 516 resolve isso no Java 26); detalhes na aula 2.8.
 
 ## Observando o JIT
 
@@ -56,12 +56,14 @@ O JFR (aula 2.5) também registra compilações e desotimizações, e é a forma
 
 Para serviços que rodam por horas ou dias, o JIT é uma vantagem. Para processos curtos (funções serverless, ferramentas de linha de comando), o custo do aquecimento domina, e a compilação antecipada (aula 2.8) faz mais sentido.
 
-**Exercício:** meça a latência de um endpoint nas primeiras 1.000 requisições após o start e depois de 50.000 requisições. Faça um gráfico simples. Em seguida implemente um aquecimento na inicialização (um `ApplicationRunner` que chama o fluxo principal algumas centenas de vezes antes de a readiness ficar verde) e compare.
+**Exercício:** meça a latência de um endpoint nas primeiras 1.000 requisições após o start e depois de 50.000 requisições. Faça um gráfico simples. Em seguida implemente um aquecimento na inicialização (um `ApplicationRunner` que chama o fluxo principal algumas dezenas de milhares de vezes antes de a readiness ficar verde) e compare. Use o `-XX:+PrintCompilation` para ver se o fluxo chegou ao C2 e se o ganho apareceu nas primeiras 1.000 requisições reais.
 
 - [ ] Sei explicar interpretação, C1, C2 e compilação em camadas
 - [ ] Sei o que são inlining, escape analysis e desotimização
 - [ ] Sei por que métodos pequenos não custam desempenho
-- [ ] Sei mitigar o pico de latência após deploy sem efeitos colaterais no aquecimento
+- [ ] Sei mitigar o pico de latência após deploy sem efeitos colaterais no aquecimento, e por que poucas centenas de chamadas não bastam
+
+**Versões verificadas em nov/2026:** Java 25 (perfis de método no cache de AOT, JEP 515); no Java 25 o cache de AOT não é compatível com o ZGC (compatível a partir do Java 26, JEP 516)
 
 ---
 

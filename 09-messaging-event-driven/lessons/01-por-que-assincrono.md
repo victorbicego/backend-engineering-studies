@@ -32,12 +32,24 @@ Um padrão comum combina os dois: a requisição HTTP faz síncronamente a parte
 
 **E "request-reply" sobre mensagens?** É possível (enviar um comando e esperar a resposta numa fila de retorno), mas você paga a complexidade do assíncrono sem o ganho de desacoplamento temporal: quem envia continua esperando. Normalmente, se precisa da resposta agora, uma chamada síncrona é mais simples.
 
+## Riscos: quando assíncrono atrapalha
+
+- **Event-driven spaghetti:** quando cada serviço reage a eventos de outros e publica os seus, o acoplamento não some, só fica escondido. Sem um mapa de quem publica e quem consome cada evento, ninguém sabe o que quebra ao mudar um deles.
+- **O broker vira ponto único de falha:** se o Kafka cai, nada de novo é publicado nem consumido; ele precisa de replicação, monitoramento e operação à altura.
+- **Sem *read-your-writes*:** o usuário paga e, ao recarregar a tela, ainda vê a parcela em aberto, porque a projeção ainda não chegou. A tela precisa lidar com isso (aula 9.10).
+- **Testar é mais caro:** o resultado aparece "depois", e o teste precisa esperar e tolerar duplicatas e reordenação.
+
+Para rastrear um fluxo que atravessa serviços, o contexto de trace (o header `traceparent` do padrão W3C) precisa viajar nos headers da mensagem. No Spring Kafka isso é feito pela observabilidade do Micrometer: em Spring Boot, ligue `spring.kafka.template.observation-enabled` e `spring.kafka.listener.observation-enabled` (aulas 17.5 e 17.6).
+
 **Exercício:** desenhe o fluxo "devedor paga uma parcela pelo portal" no seu domínio, listando cada passo e marcando se deve ser síncrono ou assíncrono, com a justificativa. Identifique onde a consistência eventual seria visível para o usuário e como a tela deveria lidar com isso.
 
 - [ ] Sei escolher entre síncrono e assíncrono com critérios
 - [ ] Sei explicar os ganhos e os custos da comunicação assíncrona
 - [ ] Sei por que o lag do consumidor é a métrica central de um fluxo assíncrono
 - [ ] Sei combinar uma parte síncrona essencial com o restante por eventos
+- [ ] Sei os riscos do assíncrono (acoplamento escondido, broker como ponto único de falha, falta de *read-your-writes*) e como propagar o contexto de trace
+
+**Versões verificadas em nov/2026:** Spring Boot 4.1 e Spring Kafka 4.1 (observabilidade via Micrometer)
 
 ---
 

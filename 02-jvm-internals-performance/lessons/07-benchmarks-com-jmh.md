@@ -36,23 +36,72 @@ public class ConcatBenchmark {
         bh.consume(sb.toString());
     }
 }
-// Rodar: mvn package && java -jar target/benchmarks.jar
 ```
+
+### Montando o projeto e rodando
+
+O JMH fica num módulo Maven separado do código de produção. O jeito mais simples de criá-lo é o archetype oficial, que já configura o `maven-shade-plugin` para gerar um jar executável:
+
+```bash
+mvn archetype:generate -DinteractiveMode=false \
+  -DarchetypeGroupId=org.openjdk.jmh -DarchetypeArtifactId=jmh-java-benchmark-archetype \
+  -DgroupId=com.exemplo.cobranca -DartifactId=benchmarks -Dversion=1.0
+cd benchmarks
+mvn package && java -jar target/benchmarks.jar          # roda tudo
+java -jar target/benchmarks.jar ConcatBenchmark -prof gc  # um benchmark, com profiler
+```
+
+Não rode benchmarks como parte dos testes do CI comum: eles são lentos e sensíveis a ruído.
 
 Conceitos que você vai usar:
 
 - **Modos:** `AverageTime` (tempo médio por operação), `Throughput` (operações por segundo), `SampleTime` (distribuição, com percentis) e `SingleShotTime` (uma execução, útil para medir custo frio).
 - **`@State` e escopos:** onde ficam os dados do benchmark. `Scope.Benchmark` compartilha entre threads; `Scope.Thread` dá uma cópia por thread.
+- **`@Threads`:** quantas threads executam o benchmark ao mesmo tempo (o padrão é 1). Serve para medir o comportamento sob concorrência: contenção em locks, em contadores compartilhados, em caches. Pode ser posto na classe ou no método (`@Threads(4)`; `@Threads(Threads.MAX)` usa uma por CPU) ou passado na linha de comando (`-t 4`). Em `Throughput`, o resultado é a soma de todas as threads. Para ver como o desempenho escala, rode com 1, 4 e 16 threads e compare.
 - **`@Setup`:** prepara dados fora da medição. Gerar a lista de 10.000 faturas dentro do método medido mede a geração, não o algoritmo.
 - **`@Param`:** roda o mesmo benchmark com tamanhos diferentes. Algoritmos mudam de comportamento com o tamanho; medir só um tamanho engana.
 - **Retornar o valor** do método `@Benchmark` tem o mesmo efeito que `bh.consume(...)`.
-- **Profilers do JMH:** `-prof gc` mostra quantos bytes cada operação aloca (muitas vezes a diferença real entre duas implementações), e `-prof stack` mostra onde o tempo vai.
+- **Profilers do JMH:** `-prof gc` mostra quantos bytes cada operação aloca (muitas vezes a diferença real entre duas implementações), e `-prof stack` mostra onde o tempo vai. Para flame graphs, o `-prof async` integra o async-profiler (aula 2.5); em Linux, o `-prof perfasm` mostra o assembly gerado (precisa de `perf` e, para legibilidade, da biblioteca `hsdis`).
+- **`@CompilerControl`:** quando você investiga inlining, `@CompilerControl(CompilerControl.Mode.DONT_INLINE)` num método impede que o JIT o incorpore ao chamador, e `Mode.INLINE` força o contrário. Use só para estudar o efeito; o código real de produção é inlinado pelo JIT.
+
+### Exemplo: `@Threads` e thread-safety
+
+O `DecimalFormat` **não é thread-safe**: se várias threads compartilham a mesma instância, os resultados saem corrompidos (e o benchmark mede lixo). "Reutilizar" o formatador num benchmark multithread exige uma instância por thread, e é exatamente para isso que existe `Scope.Thread`:
+
+```java
+@BenchmarkMode(Mode.Throughput) @OutputTimeUnit(TimeUnit.MILLISECONDS)
+@Warmup(iterations = 3) @Measurement(iterations = 5) @Fork(1)
+@Threads(4)
+public class FormatoDinheiroBenchmark {
+
+    @State(Scope.Thread)
+    public static class FormatadorPorThread {
+        final DecimalFormat df = new DecimalFormat("#,##0.00",
+                DecimalFormatSymbols.getInstance(Locale.GERMANY));
+    }
+
+    @State(Scope.Benchmark)
+    public static class Dados {
+        BigDecimal valor = new BigDecimal("1234.56");
+    }
+
+    @Benchmark
+    public String stringFormat(Dados d) {
+        return String.format(Locale.GERMANY, "%,.2f", d.valor);
+    }
+
+    @Benchmark
+    public String decimalFormatPorThread(FormatadorPorThread f, Dados d) {
+        return f.df.format(d.valor);
+    }
+}
+```
+
+Para dinheiro de verdade, o valor continua sendo `BigDecimal` (aula 32.1) e a formatação deve respeitar o `Locale` do usuário; o benchmark só compara o custo de duas formas de formatar.
 
 ## Interpretando os resultados
 
 O JMH informa a média **e** o erro (intervalo de confiança). Se as diferenças entre duas opções estão dentro da margem de erro, não há diferença. Rode numa máquina sem outros processos pesados, e desconfie de resultados bons demais (às vezes o benchmark não mede o que você acha).
-
-O JMH fica num módulo Maven separado do código de produção, normalmente com o plugin `maven-shade-plugin` gerando um jar executável. Não rode benchmarks como parte dos testes do CI comum: eles são lentos e sensíveis a ruído.
 
 ## Quando usar microbenchmark e quando não
 
@@ -60,12 +109,15 @@ Microbenchmarks respondem perguntas **pequenas** e **isoladas**. Eles são útei
 
 Para a pergunta "o serviço aguenta a carga?", use teste de carga (aula 2.6). Um resultado de microbenchmark também não se transfere diretamente para produção: lá, o código roda junto com GC, outras threads, cache da CPU disputado e dados diferentes.
 
-**Exercício:** escreva um benchmark ingênuo com `nanoTime` comparando `ArrayList` e `LinkedList` para acesso por índice, e o mesmo com JMH. Compare os números e explique a diferença. Depois faça um benchmark de duas formas de formatar dinheiro (`String.format` vs `DecimalFormat` reutilizado).
+**Exercício:** escreva um benchmark ingênuo com `nanoTime` comparando `ArrayList` e `LinkedList` para acesso por índice, e o mesmo com JMH. Compare os números e explique a diferença. Depois faça um benchmark de duas formas de formatar um valor monetário (`String.format` vs `DecimalFormat` reutilizado), como no exemplo da seção `@Threads`: rode com 1, 4 e 16 threads, lembrando que o `DecimalFormat` precisa de uma instância por thread (`Scope.Thread`). Se compartilhar uma única instância entre as threads, observe o que acontece com os resultados.
 
 - [ ] Sei por que benchmarks ingênuos mentem
 - [ ] Sei escrever, rodar e interpretar um benchmark com JMH, incluindo o erro
 - [ ] Sei usar `@Setup`, `@Param` e o profiler de alocação (`-prof gc`)
+- [ ] Sei usar `@Threads` e escolher entre `Scope.Thread` e `Scope.Benchmark` por causa da thread-safety
 - [ ] Sei quando usar microbenchmark e quando usar teste de carga
+
+**Versões verificadas em nov/2026:** JMH 1.37 (archetype `jmh-java-benchmark-archetype`)
 
 ---
 

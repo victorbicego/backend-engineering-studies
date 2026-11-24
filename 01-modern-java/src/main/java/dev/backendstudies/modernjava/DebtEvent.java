@@ -14,9 +14,13 @@ public sealed interface DebtEvent {
 
     static String describe(DebtEvent event) {
         return switch (event) {
-            case DebtRegistered(var id, var amount) -> "Debt " + id + " registered: " + amount.amount();
-            case PaymentReceived(var id, var amount) -> "Payment of " + amount.amount() + " on debt " + id;
+            case DebtRegistered(var id, var amount) -> "Debt " + id + " registered: " + format(amount);
+            case PaymentReceived(var id, var amount) -> "Payment of " + format(amount) + " on debt " + id;
             case DebtCancelled(var id, var reason) -> "Debt " + id + " cancelled: " + reason;
         };
+    }
+
+    private static String format(Money money) {
+        return money.amount().toPlainString() + " " + money.currency().getCurrencyCode();
     }
 }

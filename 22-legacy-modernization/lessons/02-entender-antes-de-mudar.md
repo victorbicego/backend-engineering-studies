@@ -9,9 +9,23 @@ Antes de mexer num sistema legado, invista em entender o que ele faz de verdade:
 
 Técnicas específicas:
 
-**Testes de caracterização** capturam o comportamento atual, inclusive o que parece errado, para detectar qualquer mudança durante a refatoração ou a migração (tópico 4). Para sistemas grandes, os **testes de aprovação** (golden master) comparam saídas inteiras: rodar milhares de casos reais pelo sistema antigo, guardar as saídas, e garantir que o código refatorado produz exatamente as mesmas.
+**Testes de caracterização** capturam o comportamento atual, inclusive o que parece errado, para detectar qualquer mudança durante a refatoração ou a migração (tópico 4). Para sistemas grandes, os **testes de aprovação** (golden master) comparam saídas inteiras: rodar milhares de casos reais pelo sistema antigo, guardar as saídas, e garantir que o código refatorado produz exatamente as mesmas. Michael Feathers, em *Working Effectively with Legacy Code*, define legado como código sem testes, e ensina a criar **seams** (costuras): pontos onde dá para trocar um comportamento (uma dependência, a data atual) sem editar o código que está ali, o que permite colocá-lo sob teste antes de mexer nele.
 
-**Por que preservar até o que parece errado?** Porque outros sistemas, relatórios ou pessoas podem depender exatamente daquele comportamento ("o arredondamento sempre foi para baixo, e o credor conferia assim"). Durante a migração, o objetivo é mudar a estrutura sem mudar o comportamento; corrigir um comportamento é uma decisão separada, tomada com o negócio, registrada, e feita depois, como uma mudança própria.
+```java
+// Golden master em JUnit: a primeira execução gera os arquivos .aprovado.txt a partir do sistema ANTIGO
+@ParameterizedTest
+@MethodSource("casos")                  // entradas reais anonimizadas, guardadas no repositório
+void mantemOComportamentoDoLegado(Path entrada) throws IOException {
+    var divida = LeitorDeDivida.ler(Files.readString(entrada));
+    var obtido = calculadora.calcularEncargos(divida, DATA_FIXA).toString();   // data fixa, nunca LocalDate.now()
+    var aprovado = Path.of(entrada.toString().replace(".entrada.json", ".aprovado.txt"));
+    assertEquals(Files.readString(aprovado), obtido);
+}
+```
+
+Bibliotecas como o ApprovalTests automatizam esse fluxo (guardar, comparar e aprovar a diferença). Depois, qualquer refatoração que altere uma saída quebra o teste, e a diferença mostrada é a pergunta a fazer ao negócio.
+
+**Por que preservar até o que parece errado?** Porque outros sistemas, relatórios ou pessoas podem depender exatamente daquele comportamento ("o arredondamento sempre foi para baixo, e o credor conferia assim"). Durante a migração, o objetivo é mudar a estrutura sem mudar o comportamento; corrigir um comportamento é uma decisão separada, tomada com o negócio, registrada, e feita depois, como uma mudança própria. É a "cerca de Chesterton": não derrube uma cerca sem descobrir por que alguém a construiu.
 
 **Análise de hotspots**, popularizada por Adam Tornhill, cruza **frequência de mudança** (do histórico do Git) com **complexidade**. Arquivos complexos que mudam muito são onde a modernização rende mais; arquivos complexos que ninguém toca podem esperar.
 

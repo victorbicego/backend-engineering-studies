@@ -26,25 +26,44 @@ A solução mais simples que resolve o problema atual, sem truques. "Simples" n�
 Peça ao objeto para fazer algo, em vez de pegar os seus dados e decidir do lado de fora. Assim a regra fica junto dos dados que ela usa, e o objeto pode proteger as suas invariantes.
 
 ```java
-// Ask: a regra fica fora do objeto e se espalha pelo código
-if (fatura.getStatus() == ABERTA && fatura.getVencimento().isBefore(hoje)) {
-    fatura.setValor(fatura.getValor().multiply(new BigDecimal("1.02")));
-    fatura.setStatus(VENCIDA);
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+class UsoAsk {
+    void aplicar(FaturaMutavel fatura, LocalDate hoje) {
+        // Ask: a regra fica fora do objeto e se espalha pelo código
+        if (fatura.getStatus() == StatusFatura.ABERTA && fatura.getVencimento().isBefore(hoje)) {
+            fatura.setValor(fatura.getValor().multiply(new BigDecimal("1.02")));
+            fatura.setStatus(StatusFatura.VENCIDA);
+        }
+    }
 }
 
-// Tell: o objeto protege as suas regras
-fatura.aplicarVencimento(hoje);
+class UsoTell {
+    void aplicar(Fatura fatura, LocalDate hoje) {
+        // Tell: o objeto protege as suas regras
+        fatura.aplicarVencimento(hoje);
+    }
+}
 ```
 
 No estilo "ask", qualquer código pode deixar a fatura num estado inválido usando os setters, e a regra tende a ser copiada para outros lugares (violando DRY). No estilo "tell", só existe um caminho, e ele é testado uma vez.
 
 **E a orientação a dados da aula 1.4, que deixa as funções fora dos records?** As duas ideias convivem: cálculos e projeções sobre valores imutáveis podem ficar fora; **mudanças de estado** de objetos com invariantes (faturas, acordos, cobranças) devem ficar dentro deles (aula 21.9).
 
+## Command–Query Separation
+
+Parceiro natural do Tell, Don't Ask, o princípio de Bertrand Meyer diz que um método ou **muda o estado** (comando, devolve `void`) ou **responde uma pergunta** (consulta, não muda nada), e não os dois. Consultas sem efeito colateral podem ser chamadas, repetidas e testadas à vontade; um `getSaldo()` que também registra um acesso surpreende quem o chama. Há exceções pragmáticas (`Map.remove` e `Queue.poll` devolvem o que removeram), mas como padrão ajuda a manter o código previsível.
+
 ## Lei de Demeter
 
 Um método deve falar apenas com os seus "vizinhos diretos": os próprios campos, os parâmetros recebidos e os objetos que ele cria. Deve evitar cadeias como `a.getB().getC().fazer()`, porque cada ponto a mais na cadeia é mais um acoplamento a uma estrutura interna (aula 4.1).
 
 A regra é sobre **navegar em objetos**, não sobre contar pontos. Cadeias de builders, streams e APIs fluentes (`lista.stream().filter(...).map(...).toList()`) não violam a lei: cada chamada devolve um objeto feito para ser usado assim. E records de dados (DTOs) existem justamente para expor os seus dados; navegar num DTO de resposta é normal.
+
+## Parse, don't validate
+
+Em vez de validar uma `String` e continuar carregando uma `String`, **converta** a entrada num tipo que só existe quando é válido (`Cpf`, `Iban`, aula 4.5) e use esse tipo daí em diante: o resto do código não precisa revalidar, e o compilador impede passar um valor não verificado. É o mesmo raciocínio do `Optional` e da nulabilidade da aula 4.9: empurrar a verificação para a borda do sistema.
 
 ## Como usar estes princípios
 
@@ -55,6 +74,7 @@ Eles às vezes se contradizem: DRY empurra para abstrair, YAGNI e KISS empurram 
 - [ ] Sei diferenciar duplicação de código e duplicação de conhecimento
 - [ ] Aplico YAGNI e KISS sem deixar de pensar no design, e sei quais decisões merecem pensar no futuro
 - [ ] Aplico Tell, Don't Ask e a Lei de Demeter no modelo de domínio
+- [ ] Sei o que é Command–Query Separation e a ideia de "parse, don't validate"
 - [ ] Sei quando uma cadeia de chamadas não viola a Lei de Demeter
 
 ---
